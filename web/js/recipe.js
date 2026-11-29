@@ -41,16 +41,17 @@ function recipeBuild() {
   var nv = rl.nutrition;
   m.rNutrition = mkGroup(m.recG, nv.x, nv.y);
   mkPoster(m.rNutrition, 'images/ui/parchment.9.png', 0, 0, nv.w, nv.h);
-  mkLabel(m.rNutrition, 'Nutrition', 'serifBold', nv.size, cc.ink, 0, 6, nv.w, 'center', 0);
+  m.rNutritionLabel = mkLabel(m.rNutrition, '', 'serifBold', nv.size, cc.ink, 0, 11, nv.w, 'center', 0);
   webHit(m.rNutrition, nv.w, nv.h, function () {
-    if (m.rs.zone !== 'servingsEdit') menuShowNutrition();
-  });
+    if (!m.menuOpen && m.rs.zone !== 'servingsEdit') menuShowNutrition();
+  }, 'View full nutrition');
   var sv = rl.servings;
   var spinner = mkGroup(m.recG, sv.x, sv.y);
   spinner.width = sv.w;
   spinner.height = sv.h;
-  mkRect(spinner, '0x9B714CFF', 0, 0, sv.w, sv.h);
-  mkRect(spinner, '0xF3DFC0FF', 2, 2, sv.w - 4, sv.h - 4);
+  mkRect(spinner, '0x885B35A6', 0, 0, sv.w, sv.h);
+  mkRect(spinner, '0xE8CA92FF', 1, 1, sv.w - 2, sv.h - 2);
+  mkRect(spinner, '0x956A3A60', 70, 6, 1, sv.h - 12);
   m.serveCounts = Object.create(null);
   m.rServingsInput = document.createElement('input');
   m.rServingsInput.className = 'servings-input';
@@ -126,6 +127,7 @@ function recipeShow(rpos, previous) {
   m.rServes = m.serveCounts[r.id] || r.serves;
   m.servingVariant = r.servingVariants[m.rServes - 1];
   m.rNutrition.visible = Boolean(m.servingVariant.nutritionText);
+  m.rNutritionLabel.text = m.servingVariant.nutritionSummary ? m.servingVariant.nutritionSummary + '  ›' : '';
   m.rDish.uri = 'pkg:/' + r.image;
   m.rCookware.visible = Boolean(r.cookwareText);
   m.rCookwareLabel.text = r.cookwareText ? 'Cookware · ' + r.cookwareText : '';
@@ -179,7 +181,15 @@ function recipeShow(rpos, previous) {
     lb = mkRich(g, '<b>' + s.lead + '</b> ' + step, st.size, '0xF0E2C4FF', cc.goldLight, st.textX, 2, sw);
     h = textHeight(lb, st.size, s.lead.length + step.length + 1, sw) + 4;
     if (h < st.ring) h = st.ring;
-    webHit(g, st.w - 40, h, recipeClick.bind(null, 'steps', i));
+    var timing = recipeStepTiming(i);
+    if (timing.timer > 0) {
+      mkRect(g, '0xB8862E42', st.textX, h, st.timerW, st.timerH - 4);
+      mkLabel(g, timing.timerText + ' timer', 'serifBold', 24, cc.goldLight,
+        st.textX, h + 1, st.timerW, 'center', 0);
+      h += st.timerH;
+    }
+    webHit(g, st.w - 40, h, recipeClick.bind(null, 'steps', i),
+      timing.timer > 0 ? 'Timer for step ' + (i + 1) + ', ' + timing.timerText : '');
     m.stepNodes.push(g);
     m.stepH.push(h);
   }
@@ -270,6 +280,7 @@ function recipeLayout() {
   var range = String(rs.stepTop + 1);
   if (lastS > rs.stepTop) range += '–' + (lastS + 1);
   m.rStepRange.text = 'Showing ' + range + ' of ' + n + ' steps';
+  cookBadgeRender();
   if (rs.zone === 'ing') {
     node = m.ingNodes[rs.ing];
     x = il.x - 12;
@@ -302,6 +313,7 @@ function recipeLayout() {
     h = m.stepH[rs.sIdx] + 12;
     m.rHi.color = '0xD9A94A24';
     m.rStepCount.text = 'Step ' + (rs.sIdx + 1) + ' of ' + n;
+    if (recipeStepTiming(rs.sIdx).timer > 0) m.rStepCount.text += ' · OK for timer';
   }
   m.rHi.setFields({ translation: [x, y], width: w, height: h });
   m.rFocus.setFields({ translation: [x - 14, y - 14], width: w + 28, height: h + 28 });
@@ -309,6 +321,11 @@ function recipeLayout() {
 
 function recipeKey(key) {
   var rs = m.rs, ings = m.rec.ingredients, i;
+  if (m.timerBadge.visible && ((rs.zone === 'nutrition' && (key === 'down' || key === 'left')) ||
+      (rs.zone === 'servings' && key === 'up'))) {
+    cookBadgeFocus(true);
+    return true;
+  }
   if (rs.zone === 'servingsEdit') {
     if (key === 'up' || key === 'down') {
       recipeAdjustServings(key === 'up' ? 1 : -1);
@@ -365,7 +382,7 @@ function recipeKey(key) {
       setChecked(m.rec.id, rs.ing, !isChecked(m.rec.id, rs.ing));
       recipeRefreshChecks();
     } else {
-      cookOpen(rs.sIdx);
+      recipeOpenStep(rs.sIdx);
       return true;
     }
   } else if (key === 'play') {
@@ -395,10 +412,22 @@ function recipeFocusStep(stepIdx) {
   recipeLayout();
 }
 
-/* web only: click focuses an item; clicking the focused item presses OK */
+function recipeOpenStep(stepIdx) {
+  cookOpen(stepIdx);
+  if (recipeStepTiming(stepIdx).timer > 0 && !cookTimerIsCurrent()) {
+    cookTimerStart();
+    cookTimerRender();
+  }
+}
+
+/* web only: timed directions start on the first click */
 function recipeClick(zone, i) {
   var rs = m.rs;
-  if (rs.zone === 'servingsEdit') return;
+  if (m.menuOpen || rs.zone === 'servingsEdit') return;
+  if (zone === 'steps' && recipeStepTiming(i).timer > 0) {
+    recipeOpenStep(i);
+    return;
+  }
   if (rs.zone === zone && (zone === 'ing' ? rs.ing : rs.sIdx) === i) { pressKey('OK'); return; }
   rs.zone = zone;
   if (zone === 'ing') rs.ing = i; else rs.sIdx = i;

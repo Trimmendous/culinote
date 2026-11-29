@@ -33,7 +33,7 @@
     "nightBg": "images/ui/recipe_night.jpg",
     "header": {"x": 560, "y": 46, "w": 800, "size": 58},
     "dish": {"x": 104, "y": 128, "w": 608, "h": 404},
-    "nutrition": {"x": 104, "y": 70, "w": 176, "h": 43, "size": 26},
+    "nutrition": {"x": 104, "y": 64, "w": 608, "h": 50, "size": 23},
     "cookware": {"x": 114, "y": 469, "w": 588, "h": 62, "size": 24},
     "ingCard": {"x": 96, "y": 548, "w": 624, "h": 478},
     "ingHeader": {"x": 214, "y": 556, "w": 480, "size": 58},
@@ -46,7 +46,7 @@
     "servings": {"x": 1324, "y": 416, "w": 116, "h": 38, "size": 28},
     "garnish": {"x": 1612, "y": 60, "s": 212},
     "dirHeader": {"x": 770, "y": 464, "w": 600, "size": 62},
-    "steps": {"x": 764, "y": 558, "w": 1050, "h": 395, "size": 26, "gap": 12, "ring": 54, "textX": 74},
+    "steps": {"x": 764, "y": 558, "w": 1050, "h": 395, "size": 26, "gap": 12, "ring": 54, "textX": 74, "timerH": 36, "timerW": 260},
     "stepFooter": {"y": 978, "h": 44, "actionW": 385, "size": 28}
   },
   "cook": {
@@ -58,10 +58,11 @@
     "ring": {"x": 900, "y": 272, "s": 120, "size": 64},
     "lead": {"x": 260, "y": 412, "w": 1400, "size": 58},
     "text": {"x": 300, "y": 494, "w": 1320, "h": 280, "size": 44, "minSize": 34},
-    "timer": {"y": 798, "size": 34, "icon": 40, "gap": 14},
+    "timer": {"x": 520, "y": 788, "w": 880, "h": 74, "size": 36, "icon": 38, "sourceSize": 23},
     "dots": {"y": 874, "s": 22, "gap": 18},
     "hint": {"x": 260, "y": 912, "w": 1400, "size": 27}
   },
+  "timerBadge": {"home": [1330, 51], "recipe": [116, 140], "w": 460, "h": 116, "statusSize": 34, "stepSize": 25, "recipeSize": 23},
   "menu": {
     "panel": {"x": 600, "y": 120, "w": 720, "h": 344},
     "qrPanelH": 840,

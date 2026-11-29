@@ -16,7 +16,7 @@ sub homeBuild()
     m.homeFilterTint = mkRect(filterGroup, "0xEAB95466", 5, 5, f.w - 10, f.h - 10)
     m.homeFilterLabel = mkLabel(filterGroup, "", "serifBold", f.size, cc.ink, 12, 10, f.w - 24, "center", 0)
     v = hl.version
-    mkLabel(m.homeG, "v" + m.D.app.version + "  ·  * Options", "serif", v.size, cc.goldLight, v.x, v.y, v.w, "right", 0)
+    m.homeVersion = mkLabel(m.homeG, "v" + m.D.app.version + "  ·  * Options", "serif", v.size, cc.goldLight, v.x, v.y, v.w, "right", 0)
     m.homeRows = mkGroup(m.homeG, hl.rows.x, hl.rows.y)
     ' Clip the rows at the right title-safe edge, so the card after the last visible one peeks in under a fade.
     m.homeClipR = m.L.screen.safe[2] - hl.rows.x
@@ -103,7 +103,7 @@ sub homeRender()
     cc = m.L.colors
     hs = m.hs
     vis = Int(hl.rows.h / hl.rows.rowH)
-    m.homeFilterFocus.visible = hs.filter
+    m.homeFilterFocus.visible = hs.filter and not m.timerBadgeFocused
     if hs.row < hs.top then hs.top = hs.row
     if hs.row >= hs.top + vis then hs.top = hs.row - vis + 1
     removeKids(m.homeRows)
@@ -126,7 +126,7 @@ sub homeRender()
             if c >= n then exit for
             rec = m.D.recipes[row.items[c]]
             g = mkGroup(m.homeRows, (c - lft) * (cw + hl.card.gap), y + hl.rows.labelH)
-            if not hs.filter and r = hs.row and c = col
+            if not m.timerBadgeFocused and not hs.filter and r = hs.row and c = col
                 g.scaleRotateCenter = [cw / 2, ch / 2]
                 g.scale = [hl.card.focusScale, hl.card.focusScale]
                 mkPoster(g, "images/ui/focus.9.png", -22, -22, cw + 44, ch + 44)
@@ -179,6 +179,12 @@ function homeKey(key as string) as boolean
     hs = m.hs
     n = 0
     if m.rows.Count() > 0 then n = m.rows[hs.row].items.Count()
+    if m.timerBadge.visible
+        if (hs.filter and (key = "up" or key = "right")) or (key = "right" and n > 0 and hs.cols[hs.row] = n - 1)
+            cookBadgeFocus(true)
+            return true
+        end if
+    end if
     if key = "up"
         if hs.filter then return true
         if hs.row > 0

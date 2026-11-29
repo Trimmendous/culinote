@@ -37,7 +37,7 @@ INGREDIENT_FILTERS = {
         r"|(?<!almond )(?<!peanut )(?<!apple )\bbutter\b"
     ),
     "Eggs": r"\b(?:eggs?|custard|mayonnaise)\b",
-    "Wheat": r"\b(?:wheat|all-purpose flour|wheat flour|bread flour|semolina|penne|rigatoni|pasta|crackers?|cake mix)\b",
+    "Wheat": r"\b(?:wheat|all-purpose flour|wheat flour|bread flour|white sandwich bread|semolina|penne|rigatoni|pasta|crackers?|cake mix)\b",
     "Soy": r"\b(?:soy|soybean|tofu|edamame|miso|pillsbury creamy supreme cream cheese frosting)\b",
     "Fish": r"\b(?:fish|cod|salmon|trout|tuna|tilapia|anchov(?:y|ies)|worcestershire)\b",
     "Shellfish": r"\b(?:shrimp|prawns?|lobsters?|crabs?|oysters?|clams?|mussels?|scallops?|shellfish)\b",
@@ -265,16 +265,27 @@ def load_nutrition(doc):
     return totals
 
 
-def nutrition_text(totals, base, serves):
-    def rows(portions):
-        kcal, protein, carbs, fat, saturated, fiber, sugars, sodium = (round(value * portions / base) for value in totals)
+def nutrition_values(totals, base, portions):
+    return [round(value * portions / base) for value in totals]
+
+
+def nutrition_fields(totals, base, serves):
+    def rows(values):
+        kcal, protein, carbs, fat, saturated, fiber, sugars, sodium = values
         return (f"{kcal} kcal · {protein} g protein · {carbs} g carbs\n"
                 f"{fat} g fat · {saturated} g saturated fat\n"
                 f"{fiber} g fiber · {sugars} g sugars · {sodium} mg sodium")
 
     batch = "1 serving" if serves == 1 else f"{serves} servings"
-    return (f"Per serving\n{rows(1)}\n\nBatch total · {batch}\n{rows(serves)}\n\n"
-            "USDA-based estimates. Brands and cooking vary. Optional toppings are excluded.")
+    batch_values = nutrition_values(totals, base, serves)
+    kcal, protein, carbs, fat, *_ = batch_values
+    per_serving = nutrition_values(totals, base, 1)
+    return {
+        "nutritionSummary": f"{batch} · {kcal} kcal · {protein} g protein · {carbs} g carbs · {fat} g fat",
+        "nutritionText": (f"Batch total · {batch}\n{rows(batch_values)}\n\n"
+                          f"Per serving\n{rows(per_serving)}\n\n"
+                          "USDA-based estimates. Brands and cooking vary. Optional toppings are excluded."),
+    }
 
 
 def norm_title(t):
@@ -445,11 +456,12 @@ def normalise(doc, nutrition):
             step_text = render_step(st, r["serves"], r["serves"])
             sec, label = step_timing(st, step_text)
             n["steps"].append({"lead": st["lead"], "text": step_text, "timer": sec, "timerText": label})
+        totals = nutrition.get(r["id"])
         n["servingVariants"] = []
         for serves in range(1, MAX_SERVINGS + 1):
             variant = {**serving_times(r, serves), "ingredients": {}, "steps": {}, "timers": {}}
-            if r["id"] in nutrition:
-                variant["nutritionText"] = nutrition_text(nutrition[r["id"]], r["serves"], serves)
+            if totals is not None:
+                variant.update(nutrition_fields(totals, r["serves"], serves))
             for i, item in enumerate(lst):
                 if item["header"]:
                     continue
@@ -497,8 +509,8 @@ def write(path, text):
 
 
 def sync_assets():
-    """Mirror roku/images and roku/fonts into web/assets (byte-identical)."""
-    for sub in ("images", "fonts"):
+    """Mirror the Roku app's images, fonts and sounds into web/assets."""
+    for sub in ("images", "fonts", "sounds"):
         src_root = os.path.join(ROOT, "roku", sub)
         dst_root = os.path.join(ROOT, "web", "assets", sub)
         want = set()

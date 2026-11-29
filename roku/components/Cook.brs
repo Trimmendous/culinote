@@ -15,9 +15,14 @@ sub cookBuild()
     m.cLead = mkLabel(m.cookG, "", "serifBold", kl.lead.size, cc.ink, kl.lead.x, kl.lead.y, kl.lead.w, "center", 0)
     m.cText = mkLabel(m.cookG, "", "serif", kl.text.size, cc.ink, kl.text.x, kl.text.y, kl.text.w, "center", 0)
     m.cText.wrap = true
-    m.cTimerG = mkGroup(m.cookG, 0, kl.timer.y)
-    m.cTimerIcon = mkPoster(m.cTimerG, "images/ui/icon_clock.png", 0, 0, kl.timer.icon, kl.timer.icon)
-    m.cTimerLabel = mkLabel(m.cTimerG, "", "serifBold", kl.timer.size, cc.rust, 0, -4, 0, "left", 0)
+    timer = kl.timer
+    m.cTimerG = mkGroup(m.cookG, timer.x, timer.y)
+    mkRect(m.cTimerG, "0xA7783CFF", 0, 0, timer.w, timer.h)
+    mkRect(m.cTimerG, "0xEED8AFFF", 2, 2, timer.w - 4, timer.h - 4)
+    mkPoster(m.cTimerG, "images/ui/icon_clock.png", 20, 14, timer.icon, timer.icon)
+    m.cTimerLabel = mkLabel(m.cTimerG, "", "serifBold", timer.size, cc.ink, 70, 0, timer.w - 100, "center", 0)
+    m.cTimerSource = mkLabel(m.cTimerG, "", "serif", timer.sourceSize, cc.inkSoft, 70, 38, timer.w - 100, "center", 0)
+    m.cTimerProgress = mkRect(m.cTimerG, cc.rust, 2, timer.h - 9, 0, 7)
     m.cDots = mkGroup(m.cookG, 0, kl.dots.y)
     m.cHint = mkLabel(m.cookG, "", "serif", kl.hint.size, cc.inkSoft, kl.hint.x, kl.hint.y, kl.hint.w, "center", 0)
     m.cs = { sIdx: 0 }
@@ -27,6 +32,84 @@ sub cookBuild()
     m.cTick.duration = 1
     m.cTick.repeat = true
     m.cTick.observeField("fire", "cookTick")
+end sub
+
+sub cookBadgeBuild()
+    badge = m.L.timerBadge
+    cc = m.L.colors
+    m.timerBadge = mkGroup(m.root, 0, 0)
+    m.timerBadgeRing = mkPoster(m.timerBadge, "images/ui/focus.9.png", -14, -14, badge.w + 28, badge.h + 28)
+    mkPoster(m.timerBadge, "images/ui/parchment.9.png", 0, 0, badge.w, badge.h)
+    m.timerBadgeStatus = mkLabel(m.timerBadge, "", "serifBold", badge.statusSize, cc.rust, 20, 5, badge.w - 40, "left", 0)
+    m.timerBadgeStep = mkLabel(m.timerBadge, "", "serifBold", badge.stepSize, cc.ink, 20, 47, badge.w - 40, "left", 0)
+    m.timerBadgeRecipe = mkLabel(m.timerBadge, "", "serif", badge.recipeSize, cc.inkSoft, 20, 77, badge.w - 40, "left", 0)
+    m.timerChime = m.top.createChild("SoundEffect")
+    m.timerChime.uri = "pkg:/sounds/timer-done.wav"
+end sub
+
+sub cookBadgeRender()
+    t = m.timer
+    badge = m.L.timerBadge
+    m.timerBadge.visible = (t.on or t.done) and (m.screen <> "cook" or m.menuOpen)
+    m.timerBadgeRing.visible = m.timerBadgeFocused and not m.menuOpen
+    m.rFocus.visible = not m.timerBadgeFocused
+    m.rHi.visible = not m.timerBadgeFocused
+    v = m.L.home.version
+    versionY = v.y
+    if m.screen = "home" and m.timerBadge.visible then versionY = badge.home[1] + badge.h + 4
+    m.homeVersion.translation = [v.x, versionY]
+    if not m.timerBadge.visible then return
+    m.timerBadge.translation = badge.home
+    if m.screen = "recipe" then m.timerBadge.translation = badge.recipe
+    if t.on
+        status = cookClock(t.left) + " left"
+        action = "View timer"
+    else
+        status = "Time's up"
+        action = "Dismiss"
+    end if
+    if cookBadgeCanSelect()
+        if m.timerBadgeFocused then action = "OK to " + LCase(action)
+        status = status + " · " + action
+    end if
+    m.timerBadgeStatus.text = status
+    m.timerBadgeStep.text = cookTimerStep()
+    m.timerBadgeRecipe.text = t.title
+end sub
+
+function cookBadgeCanSelect() as boolean
+    return m.timerBadge.visible and not m.menuOpen and m.screen <> "cook" and (m.screen <> "recipe" or m.rs.zone <> "servingsEdit")
+end function
+
+sub cookBadgeFocus(focused as boolean)
+    if m.timerBadgeFocused = focused then return
+    m.timerBadgeFocused = focused
+    if m.screen = "home" then homeRender()
+    cookBadgeRender()
+end sub
+
+function cookBadgeKey(key as string) as boolean
+    if key = "OK"
+        cookBadgeActivate()
+        return true
+    end if
+    if key = "back" or (m.screen = "home" and (key = "left" or key = "down")) or (m.screen = "recipe" and key = "right")
+        cookBadgeFocus(false)
+        return true
+    end if
+    return key = "up" or key = "down" or key = "left" or key = "right"
+end function
+
+sub cookBadgeActivate()
+    if not cookBadgeCanSelect() then return
+    t = m.timer
+    cookBadgeFocus(false)
+    if t.done
+        cookDismissTimer()
+        return
+    end if
+    if m.screen <> "recipe" or m.rec.id <> t.rid then recipeOpen(t.rpos)
+    cookOpen(t.step)
 end sub
 
 sub cookOpen(stepIdx as integer)
@@ -81,28 +164,57 @@ sub cookFitText()
     end while
 end sub
 
-' The clock line above the progress dots: an offer, a live countdown, or "time's up".
 sub cookTimerRender()
     kl = m.L.cook.timer
     s = recipeStepTiming(m.cs.sIdx)
     t = m.timer
     txt = ""
-    if t.on and t.rid = m.rec.id and t.step = m.cs.sIdx
-        txt = cookClock(t.left) + " left   ·   OK: stop the timer"
-    else if t.on
-        txt = t.lead + ": " + cookClock(t.left) + " left"
+    hasSource = t.on or t.done
+    if t.on
+        txt = cookClock(t.left) + " left"
+        if cookTimerIsCurrent()
+            txt = txt + "   ·   Stop timer"
+        else if s.timer > 0
+            txt = txt + "   ·   Switch to " + s.timerText + " timer"
+        end if
     else if t.done
-        txt = "Time's up: " + t.lead + "   ·   OK: dismiss"
+        txt = "Time's up   ·   Dismiss"
     else if s.timer > 0
-        txt = "OK: start a " + s.timerText + " timer"
+        txt = "Start " + s.timerText + " timer"
     end if
     m.cTimerG.visible = (txt <> "")
     m.cTimerLabel.text = txt
-    w = m.cTimerLabel.boundingRect().width
-    if w < 10 then w = Len(txt) * kl.size * 0.45
-    x0 = (1920 - (kl.icon + kl.gap + w)) / 2
-    m.cTimerIcon.translation = [x0, 0]
-    m.cTimerLabel.translation = [x0 + kl.icon + kl.gap, -4]
+    m.cTimerLabel.translation = [70, 12]
+    m.cTimerSource.visible = hasSource
+    m.cTimerProgress.visible = hasSource
+    if hasSource
+        m.cTimerLabel.translation = [70, 0]
+        source = cookTimerStep()
+        if t.rid <> m.rec.id then source = t.title + " · " + source
+        m.cTimerSource.text = source
+        m.cTimerProgress.width = (kl.w - 4) * (1 - t.left / t.duration)
+    end if
+end sub
+
+function cookTimerStep() as string
+    return "Step " + (m.timer.step + 1).ToStr() + " · " + m.timer.lead
+end function
+
+function cookTimerIsCurrent() as boolean
+    t = m.timer
+    return t.on and t.rid = m.rec.id and t.step = m.cs.sIdx
+end function
+
+sub cookDismissTimer()
+    m.timer.done = false
+    cookBadgeRender()
+    if m.screen = "cook" then cookTimerRender()
+end sub
+
+sub cookNotifyTimerDone()
+    showToast("Time's up: " + m.timer.lead)
+    m.timerChime.control = "stop"
+    m.timerChime.control = "play"
 end sub
 
 ' 75 -> "1:15", 3725 -> "1:02:05"
@@ -119,20 +231,24 @@ function cookClock(sec as integer) as string
 end function
 
 sub cookTimerToggle()
-    s = recipeStepTiming(m.cs.sIdx)
     t = m.timer
-    if s.timer = 0
-        t.done = false
-    else if t.on and t.rid = m.rec.id and t.step = m.cs.sIdx
+    if t.done
+        cookDismissTimer()
+    else if cookTimerIsCurrent()
         t.on = false
         showToast("Timer stopped")
     else
-        lead = m.rec.steps[m.cs.sIdx].lead
-        if Right(lead, 1) = "." then lead = Left(lead, Len(lead) - 1)
-        m.timer = { on: true, done: false, endMs: nowMs() + s.timer * 1000, left: s.timer, rid: m.rec.id, step: m.cs.sIdx, lead: lead }
-        m.cTick.control = "start"
-        showToast(s.timerText + " timer started")
+        cookTimerStart()
     end if
+end sub
+
+sub cookTimerStart()
+    s = recipeStepTiming(m.cs.sIdx)
+    lead = m.rec.steps[m.cs.sIdx].lead
+    if Right(lead, 1) = "." then lead = Left(lead, Len(lead) - 1)
+    m.timer = { on: true, done: false, endMs: nowMs() + s.timer * 1000, left: s.timer, duration: s.timer, rid: m.rec.id, rpos: m.rs.rpos, title: m.rec.title, step: m.cs.sIdx, lead: lead }
+    m.cTick.control = "start"
+    showToast(s.timerText + " timer started")
 end sub
 
 ' Fires every second while cook mode is open or a timer is running.
@@ -144,17 +260,18 @@ sub cookTick()
             t.on = false
             t.done = true
             t.left = 0
-            showToast("Time's up: " + t.lead)
+            cookNotifyTimerDone()
         end if
     end if
-    if m.screen = "cook"
-        cookTimerRender()
+    cookBadgeRender()
+    if m.screen = "cook" then cookTimerRender()
+    if m.screen = "cook" or t.on
         m.wakeN = m.wakeN + 1
         if m.wakeN >= 30
             m.wakeN = 0
             cookKeepAwake()
         end if
-    else if not t.on
+    else
         m.cTick.control = "stop"
     end if
 end sub

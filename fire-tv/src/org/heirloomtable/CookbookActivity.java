@@ -65,6 +65,7 @@ public final class CookbookActivity extends Activity {
         WebSettings settings = cookbook.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         cookbook.setWebViewClient(new WebViewClient() {
@@ -220,6 +221,7 @@ public final class CookbookActivity extends Activity {
         if (path.endsWith(".ttf")) return "font/ttf";
         if (path.endsWith(".png")) return "image/png";
         if (path.endsWith(".jpg")) return "image/jpeg";
+        if (path.endsWith(".wav")) return "audio/wav";
         return "application/octet-stream";
     }
 

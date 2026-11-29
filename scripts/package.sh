@@ -5,6 +5,6 @@ cd "$(dirname "$0")/.."
 mkdir -p dist
 OUT="dist/culinote-roku.zip"
 rm -f "$OUT"
-(cd roku && zip -q -r -X "../$OUT" manifest source components data fonts images \
+(cd roku && zip -q -r -X "../$OUT" manifest source components data fonts images sounds \
     -x 'images/web/*' -x '*.DS_Store' -x '*/.*')
 python3 tools/check_assets.py --package "$OUT"

@@ -94,6 +94,10 @@ function focusVisible(label) {
       label + ': menu focus off-list');
     return;
   }
+  if (m.timerBadgeFocused) {
+    ok(m.timerBadge.visible && m.timerBadgeRing.visible, label + ': timer focus is visible');
+    return;
+  }
   if (m.screen === 'recipe') {
     const rs = m.rs;
     const node = rs.zone === 'steps' ? m.stepNodes[rs.sIdx] : rs.zone === 'ing' ? m.ingNodes[rs.ing] : m.rFocus;
@@ -414,7 +418,7 @@ for (let r = 0; r < n; r++) {
       run(`m.cs = { sIdx: ${i} }; cookRender()`);
       ok(M().cText.text === expected && M().cText.boundingRect().height <= M().L.cook.text.h, rec.id + ': cook text ' + i + ' at ' + count);
       const timing = variant.timers[i] || step;
-      ok(M().cTimerLabel.text === (timing.timer > 0 ? 'OK: start a ' + timing.timerText + ' timer' : ''),
+      ok(M().cTimerLabel.text === (timing.timer > 0 ? 'Start ' + timing.timerText + ' timer' : ''),
         rec.id + ': timer offer matches the selected size for step ' + i + ' at ' + count);
     });
   }
@@ -442,16 +446,16 @@ for (let r = 0; r < n; r++) {
   run('recipeSetServings(12); cookOpen(4)');
   ok(M().rMeta[0].text === '43 min' && M().rMeta[1].text === '58 min' && M().cText.text.includes('3 batches'),
     '12 pork servings add prep work and two skillet batches to the estimate');
-  ok(M().cTimerLabel.text === 'OK: start a 3 min timer', 'pork searing timer covers one batch');
+  ok(M().cTimerLabel.text === 'Start 3 min timer', 'pork searing timer covers one batch');
   open('irish-soda-bread');
   run('recipeSetServings(4); cookOpen(5)');
-  ok(M().cText.text.includes('20 minutes') && M().cTimerLabel.text === 'OK: start a 20 min timer',
+  ok(M().cText.text.includes('20 minutes') && M().cTimerLabel.text === 'Start 20 min timer',
     'a smaller soda bread has an earlier check-in in directions and cook mode');
   press('OK');
   ok(M().timer.left === 1200, 'a smaller loaf starts a 20-minute countdown');
   press('OK');
   run('recipeSetServings(8); cookOpen(5)');
-  ok(M().cText.text.includes('35 minutes') && M().cTimerLabel.text === 'OK: start a 35 min timer',
+  ok(M().cText.text.includes('35 minutes') && M().cTimerLabel.text === 'Start 35 min timer',
     'the default soda bread retains the original check-in');
   open('midwest-lemonade-shake-up');
   run('recipeSetServings(12)');
@@ -465,22 +469,25 @@ for (let r = 0; r < n; r++) {
   run("recipeOpen(m.D.recipes.findIndex((r) => r.id === 'chicken-broccoli-rice-bake')); recipeSetServings(1)");
   press('left', 'left', 'OK');
   const one = M().mstack[0].nutrition;
-  ok(M().mTitle.text === 'Nutrition Estimate' && one.includes('Per serving') && one.includes('Batch total · 1 serving') && M().mNutrition.kids[0].text === 'Per serving',
+  ok(M().mTitle.text === 'Nutrition Estimate' && one.includes('Per serving') && M().mNutrition.kids[0].text === 'Batch total · 1 serving',
     'remote opens the nutrition estimate for the selected serving count');
   press('back');
   run('recipeSetServings(12)');
   press('OK');
   const twelve = M().mstack[0].nutrition;
-  const perServing = one.split('\n\n')[0];
+  const perServing = one.split('\n\n')[1];
   const kcal = Number(perServing.match(/(\d+) kcal/)[1]);
   const batchKcal = Number(twelve.split('Batch total · 12 servings\n')[1].match(/^(\d+) kcal/)[1]);
-  ok(twelve.startsWith(perServing) && kcal > 250 && kcal < 600 && Math.abs(batchKcal - kcal * 12) <= 6,
+  ok(twelve.split('\n\n')[1] === perServing && kcal > 250 && kcal < 600 && Math.abs(batchKcal - kcal * 12) <= 6,
     'the per-serving estimate is constant and the batch estimate scales without compounded rounding');
+  ok(M().rNutritionLabel.text.startsWith('12 servings · ' + batchKcal + ' kcal') &&
+    M().mNutrition.kids[0].text === 'Batch total · 12 servings',
+    'the recipe strip and first panel section reflect the selected batch');
   press('back');
   run('m.serveCounts = Object.create(null)');
 }
 ok(M().D.recipes.every(recipe => recipe.servingVariants.every(v => /protein.*carbs/.test(v.nutritionText))),
-  'all 23 recipes have nutrition estimates at every serving size');
+  'all recipes have nutrition estimates at every serving size');
 
 {
   run("recipeOpen(m.D.recipes.findIndex((r) => r.id === 'steak-seasoned-skillet-pork-chops'))");
@@ -588,23 +595,63 @@ ok(run(`onKeyEvent('OK', false)`) === false, 'key releases are ignored');
   ok(run('cookClock(75)') === '1:15' && run('cookClock(3725)') === '1:02:05' && run('cookClock(5)') === '0:05', 'cookClock formats m:ss and h:mm:ss');
   let T = 1000000;
   run('nowMs = function () { return __T; }');
+  run('m.timerChime = { plays: 0, play: function () { this.plays++; return Promise.resolve(); } }');
   ctx.__T = T;
   run(`recipeOpen(${penne})`);
   run('cookOpen(1)');
-  ok(M().cTimerG.visible && M().cTimerLabel.text === 'OK: start a 3 min timer', 'a timed step offers its timer');
-  ok(M().cTimerIcon.translation[0] > 0 && M().cTimerIcon.translation[0] < 960, 'timer line is centred on screen');
+  ok(M().cTimerG.visible && M().cTimerLabel.text === 'Start 3 min timer', 'a timed step offers its timer');
+  ok(M().cTimerG.translation[0] * 2 + M().L.cook.timer.w === 1920, 'timer line is centred on screen');
   press('OK');
   ok(M().cs.sIdx === 1 && M().timer.on && M().timer.step === 1, 'OK on a timed step starts the timer instead of advancing');
   ok(M().toast.visible && M().toastLabel.text === '3 min timer started', 'a toast confirms the timer');
   ok(M().cTimerLabel.text.indexOf('3:00 left') === 0, 'countdown shows the full time at start');
   ctx.__T = T + 61500; run('cookTick()');
   ok(M().cTimerLabel.text.indexOf('1:59 left') === 0, 'countdown follows the clock, not the tick count: ' + M().cTimerLabel.text);
+  ok(M().cTimerProgress.width > 0 && M().cTimerProgress.width < M().L.cook.timer.w - 4, 'elapsed time fills the progress bar');
   press('right');
-  ok(M().cs.sIdx === 2 && M().cTimerLabel.text === 'Cook the tomato paste: 1:59 left', 'the running timer stays visible on other steps');
+  ok(M().cs.sIdx === 2 && M().cTimerLabel.text === '1:59 left   ·   Switch to 2 min timer' &&
+    M().cTimerSource.text === 'Step 2 · Cook the tomato paste', 'another timed step still names the original step');
   press('back');
-  ok(M().screen === 'recipe' && M().timer.on, 'the timer keeps running outside cook mode');
+  ok(M().screen === 'recipe' && M().timerBadge.visible && M().timerBadgeStatus.text === '1:59 left · View timer' &&
+    M().timerBadgeStep.text === 'Step 2 · Cook the tomato paste', 'the recipe corner shows the live timer');
+  press('left', 'left', 'down', 'down');
+  ok(M().timerBadgeFocused && !M().rFocus.visible, 'Down from Nutrition focuses the corner timer and key repeat keeps focus');
+  focusVisible('recipe corner timer');
+  press('right');
+  ok(!M().timerBadgeFocused && M().rFocus.visible && M().rs.zone === 'nutrition', 'Right returns to the previous recipe control');
+  press('down', 'OK');
+  ok(M().screen === 'cook' && M().cs.sIdx === 1 && M().timer.endMs === T + 180000,
+    'selecting the recipe corner timer returns to its original step and deadline');
+  press('back');
+  press('back');
+  ok(M().screen === 'home' && M().timerBadge.visible && M().timerBadgeRecipe.text === recs[penne].title &&
+    JSON.stringify(M().timerBadge.translation) === JSON.stringify(M().L.timerBadge.home),
+    'Home shows the original recipe and step in its corner');
+  run(`recipeOpen(${(penne + 1) % recs.length}); cookOpen(0)`);
+  ok(M().cTimerSource.text === recs[penne].title + ' · Step 2 · Cook the tomato paste',
+    'Cook Mode in a different recipe identifies the original recipe and step');
+  press('back', 'back');
   ctx.__T = T + 180000; run('cookTick()');
-  ok(!M().timer.on && M().timer.done && M().toastLabel.text === "Time's up: Cook the tomato paste", 'time up raises a toast even on the recipe card');
+  ok(!M().timer.on && M().timer.done && M().toastLabel.text === "Time's up: Cook the tomato paste" &&
+    M().timerChime.plays === 1, 'time up raises a toast and chimes on Home');
+  run('onToastTimer(); cookTick()');
+  ok(!M().toast.visible && M().timerBadge.visible && M().timerChime.plays === 1 &&
+    M().timerBadgeStatus.text === "Time's up · Dismiss", 'the corner alert stays visible and the chime plays once');
+  run('m.hs.filter = true; homeRender()');
+  press('right', 'right');
+  ok(M().timerBadgeFocused && !M().homeFilterFocus.visible && M().timerBadgeStatus.text === "Time's up · OK to dismiss",
+    'Right from Filter focuses the finished timer and key repeat keeps focus');
+  focusVisible('finished Home corner timer');
+  press('OK');
+  ok(M().screen === 'home' && !M().timerBadge.visible && !M().timer.done && M().homeFilterFocus.visible,
+    'OK dismisses the Home alert and restores focus to Filter');
+  run(`recipeOpen(${penne}); recipeOpenStep(1)`);
+  ctx.__T += 180000;
+  run('cookTick()');
+  ok(M().timerChime.plays === 2, 'the next completed timer plays the chime again');
+  press('back');
+  ok(M().timerBadge.visible && M().timerBadgeStep.text === 'Step 2 · Cook the tomato paste',
+    'a finished Cook Mode timer follows Back to the recipe');
   press('play');
   ok(M().screen === 'cook' && M().cTimerLabel.text.indexOf("Time's up") === 0, 'cook mode shows the finished timer');
   const plain = M().rec.steps.findIndex((st) => st.timer === 0);
@@ -620,6 +667,18 @@ ok(run(`onKeyEvent('OK', false)`) === false, 'key releases are ignored');
   ok(M().timer.on && M().timer.step === 2 && M().cTimerLabel.text.indexOf('2:00 left') === 0, 'starting another step\'s timer replaces the old one');
   press('OK');
   ok(!M().timer.on, 'and OK stops it');
+
+  run(`recipeOpen(${penne})`);
+  const timedStep = M().stepNodes[1].el.children.find(node => node.tagName === 'button');
+  timedStep.listeners.click[0]({ stopPropagation() {} });
+  ok(M().screen === 'cook' && M().timer.on && M().timer.step === 1, 'one click starts an unfocused timed direction');
+  const deadline = M().timer.endMs;
+  press('back');
+  ctx.__T += 1000;
+  press('OK');
+  ok(M().screen === 'cook' && M().timer.endMs === deadline, 'reopening the same active timer keeps its deadline');
+  M().cTimerHit.listeners.click[0]({ stopPropagation() {} });
+  ok(!M().timer.on, 'the cook timer can be stopped by clicking the timer panel');
 }
 
 // Longer directions can shrink without affecting the font size of the following step.

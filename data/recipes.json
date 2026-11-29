@@ -46,6 +46,72 @@
       "tags": ["chicken", "weeknight", "citrus"]
     },
     {
+      "id": "eggs-bacon-and-toast",
+      "title": "Eggs, Bacon & Toast",
+      "category": "Breakfast",
+      "cuisine": "American",
+      "description": "Buttery scrambled eggs, crisp skillet bacon and golden toast for a classic diner breakfast.",
+      "prepMin": 5,
+      "cookMin": 15,
+      "prepVariableMin": 2,
+      "serves": 2,
+      "difficulty": "Easy",
+      "cookware": ["Large skillet", "Nonstick skillet", "Mixing bowl", "Toaster"],
+      "ingredients": [
+        "4 slices bacon",
+        "4 large eggs",
+        "4 slices white sandwich bread",
+        "2 Tbsp unsalted butter, divided",
+        "¼ tsp salt",
+        "Black pepper to taste"
+      ],
+      "steps": [
+        {"lead": "Crisp the bacon.", "text": "Lay the bacon in a cold skillet in a single layer and cook over medium heat for 8–12 minutes per batch, turning until browned and crisp. Work in {{batches}} as needed. Drain on paper towels and set aside.", "batchServes": 2, "batchCookSeconds": 600},
+        {"lead": "Beat the eggs.", "text": "Beat the eggs with the salt and a little black pepper until the whites and yolks are fully blended."},
+        {"lead": "Scramble gently.", "text": "Use half the butter for the eggs, dividing it among {{batches}}. Cook in a nonstick skillet over medium-low heat for 2–4 minutes per batch. Sweep a spatula across the pan until soft curds form and no runny egg remains.", "batchServes": 4, "batchCookSeconds": 180},
+        {"lead": "Toast and serve.", "text": "Toast the bread until golden, spread it with the remaining butter and serve alongside the eggs and bacon."}
+      ],
+      "kitchenNote": "For the warmest plate, start the toast as the eggs go into the skillet.",
+      "accent": {"garnish": "butter", "color": "#D7A34D"},
+      "image": "images/dishes/recipe-card.jpg",
+      "photo": "images/photos/farmhouse.png",
+      "tags": ["eggs", "bacon", "diner"]
+    },
+    {
+      "id": "crispy-homemade-waffles",
+      "title": "Crispy Homemade Waffles",
+      "category": "Breakfast",
+      "cuisine": "American",
+      "description": "Buttery vanilla waffles with crisp edges and a tender middle, made from scratch in your waffle iron.",
+      "prepMin": 10,
+      "cookMin": 20,
+      "prepVariableMin": 3,
+      "serves": 4,
+      "difficulty": "Easy",
+      "cookware": ["Waffle iron", "Mixing bowls", "Whisk", "Wire rack"],
+      "ingredients": [
+        "2 cups ({{250 g}}) all-purpose flour",
+        "1 Tbsp baking powder",
+        "2 Tbsp sugar",
+        "½ tsp salt",
+        "1¾ cups whole milk",
+        "2 large eggs",
+        "1/3 cup unsalted butter, melted and slightly cooled",
+        "1 tsp vanilla extract"
+      ],
+      "steps": [
+        {"lead": "Preheat the waffle iron.", "text": "Let the waffle iron heat fully. Use the browning setting and greasing instructions for your machine."},
+        {"lead": "Mix the batter.", "text": "Whisk the flour, baking powder, sugar and salt in one bowl. Whisk the milk, eggs, melted butter and vanilla in another. Stir the wet mixture into the dry just until no dry flour remains. A few lumps are fine."},
+        {"lead": "Cook until golden.", "text": "Add the amount of batter recommended for your iron. Close the lid and cook for about 4–6 minutes per batch, or until the waffle is golden and releases easily. Repeat with the remaining batter.", "batchServes": 1, "batchCookSeconds": 300},
+        {"lead": "Serve crisp.", "text": "Move finished waffles to a wire rack in a single layer so steam can escape. Divide the waffles into portions and serve with maple syrup or berries if you like."}
+      ],
+      "kitchenNote": "The number of waffles depends on the iron. A smaller iron makes more waffles from the same batter.",
+      "accent": {"garnish": "wheat", "color": "#DAA952"},
+      "image": "images/dishes/recipe-card.jpg",
+      "photo": "images/photos/farmhouse.png",
+      "tags": ["waffles", "waffle-iron", "brunch"]
+    },
+    {
       "id": "blueberry-buttermilk-pancakes",
       "title": "Blueberry Buttermilk Pancakes",
       "category": "Breakfast",

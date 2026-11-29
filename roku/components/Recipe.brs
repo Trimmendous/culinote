@@ -45,16 +45,17 @@ sub recipeBuild()
     nv = rl.nutrition
     m.rNutrition = mkGroup(m.recG, nv.x, nv.y)
     mkPoster(m.rNutrition, "images/ui/parchment.9.png", 0, 0, nv.w, nv.h)
-    mkLabel(m.rNutrition, "Nutrition", "serifBold", nv.size, cc.ink, 0, 6, nv.w, "center", 0)
+    m.rNutritionLabel = mkLabel(m.rNutrition, "", "serifBold", nv.size, cc.ink, 0, 11, nv.w, "center", 0)
     sv = rl.servings
     spinner = mkGroup(m.recG, sv.x, sv.y)
-    mkRect(spinner, "0x9B714CFF", 0, 0, sv.w, sv.h)
-    mkRect(spinner, "0xF3DFC0FF", 2, 2, sv.w - 4, sv.h - 4)
-    m.rServingsLabel = mkLabel(spinner, "", "serif", sv.size, cc.ink, 2, 0, 69, "center", 0)
+    mkRect(spinner, "0x885B35A6", 0, 0, sv.w, sv.h)
+    mkRect(spinner, "0xE8CA92FF", 1, 1, sv.w - 2, sv.h - 2)
+    mkRect(spinner, "0x956A3A60", 70, 6, 1, sv.h - 12)
+    m.rServingsLabel = mkLabel(spinner, "", "serifBold", sv.size, cc.ink, 2, 0, 67, "center", 0)
     m.rServingsLabel.height = sv.h
     m.rServingsLabel.vertAlign = "center"
-    m.rServingsUp = mkPoster(spinner, "images/ui/chev_up_ink.png", sv.w - 34, 4, 22, 13)
-    m.rServingsDown = mkPoster(spinner, "images/ui/chev_down_ink.png", sv.w - 34, sv.h - 17, 22, 13)
+    m.rServingsUp = mkPoster(spinner, "images/ui/chev_up_ink.png", sv.w - 30, 6, 16, 9)
+    m.rServingsDown = mkPoster(spinner, "images/ui/chev_down_ink.png", sv.w - 30, sv.h - 15, 16, 9)
     m.serveCounts = {}
     m.rIngG = mkGroup(m.recG, rl.ingList.x, rl.ingList.y)
     m.rStepG = mkGroup(m.recG, rl.steps.x, rl.steps.y)
@@ -90,6 +91,8 @@ sub recipeShow(rpos as integer, previous = invalid as dynamic)
     if m.rServes = invalid then m.rServes = r.serves
     m.servingVariant = r.servingVariants[m.rServes - 1]
     m.rNutrition.visible = m.servingVariant.DoesExist("nutritionText")
+    m.rNutritionLabel.text = ""
+    if m.servingVariant.DoesExist("nutritionSummary") then m.rNutritionLabel.text = m.servingVariant.nutritionSummary + "  ›"
     m.rDish.uri = "pkg:/" + r.image
     m.rCookware.visible = r.cookwareText <> ""
     if m.rCookware.visible then m.rCookwareLabel.text = "Cookware · " + r.cookwareText
@@ -149,6 +152,12 @@ sub recipeShow(rpos as integer, previous = invalid as dynamic)
         lb = mkRich(g, "<b>" + s.lead + "</b> " + stepText, st.size, "0xF0E2C4FF", cc.goldLight, st.textX, 2, sw)
         h = textHeight(lb, st.size, Len(s.lead) + Len(stepText) + 1, sw) + 4
         if h < st.ring then h = st.ring
+        timing = recipeStepTiming(i)
+        if timing.timer > 0
+            mkRect(g, "0xB8862E42", st.textX, h, st.timerW, st.timerH - 4)
+            mkLabel(g, timing.timerText + " timer", "serifBold", 24, cc.goldLight, st.textX, h + 1, st.timerW, "center", 0)
+            h = h + st.timerH
+        end if
         m.stepNodes.Push(g)
         m.stepH.Push(h)
     end for
@@ -209,8 +218,8 @@ sub recipeLayout()
     shownServes = m.rServes
     if editing then shownServes = rs.draftServes
     m.rServingsLabel.text = shownServes.ToStr()
-    m.rServingsUp.opacity = 0.35
-    m.rServingsDown.opacity = 0.35
+    m.rServingsUp.opacity = 0.55
+    m.rServingsDown.opacity = 0.55
     if editing and shownServes < m.D.maxServings then m.rServingsUp.opacity = 1
     if editing and shownServes > 1 then m.rServingsDown.opacity = 1
     rs.ingTop = fitTop(m.ingH, il.gap, il.h, rs.ingTop, rs.ing)
@@ -242,6 +251,7 @@ sub recipeLayout()
     shown = (rs.stepTop + 1).ToStr()
     if lastS > rs.stepTop then shown = shown + "–" + (lastS + 1).ToStr()
     m.rStepRange.text = "Showing " + shown + " of " + n.ToStr() + " steps"
+    cookBadgeRender()
     if rs.zone = "ing"
         node = m.ingNodes[rs.ing]
         x = il.x - 12
@@ -275,6 +285,7 @@ sub recipeLayout()
         h = m.stepH[rs.sIdx] + 12
         m.rHi.color = "0xD9A94A24"
         m.rStepCount.text = "Step " + (rs.sIdx + 1).ToStr() + " of " + n.ToStr()
+        if recipeStepTiming(rs.sIdx).timer > 0 then m.rStepCount.text = m.rStepCount.text + " · OK for timer"
     end if
     m.rHi.setFields({ translation: [x, y], width: w, height: h })
     m.rFocus.setFields({ translation: [x - 14, y - 14], width: w + 28, height: h + 28 })
@@ -283,6 +294,10 @@ end sub
 function recipeKey(key as string) as boolean
     rs = m.rs
     ings = m.rec.ingredients
+    if m.timerBadge.visible and ((rs.zone = "nutrition" and (key = "down" or key = "left")) or (rs.zone = "servings" and key = "up"))
+        cookBadgeFocus(true)
+        return true
+    end if
     if rs.zone = "servingsEdit"
         if key = "up"
             if rs.draftServes < m.D.maxServings then rs.draftServes = rs.draftServes + 1
@@ -355,7 +370,7 @@ function recipeKey(key as string) as boolean
             setChecked(m.rec.id, rs.ing, not isChecked(m.rec.id, rs.ing))
             recipeRefreshChecks()
         else
-            cookOpen(rs.sIdx)
+            recipeOpenStep(rs.sIdx)
             return true
         end if
     else if key = "play"
@@ -387,4 +402,12 @@ sub recipeFocusStep(stepIdx as integer)
     m.rs.zone = "steps"
     m.rs.sIdx = stepIdx
     recipeLayout()
+end sub
+
+sub recipeOpenStep(stepIdx as integer)
+    cookOpen(stepIdx)
+    if recipeStepTiming(stepIdx).timer > 0 and not cookTimerIsCurrent()
+        cookTimerStart()
+        cookTimerRender()
+    end if
 end sub

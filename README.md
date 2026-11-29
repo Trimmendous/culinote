@@ -36,7 +36,7 @@ Recipes open with Direction 1 highlighted. Use Up and Down to scroll, Left to se
 
 Press Up from the first ingredient or direction to highlight **Serves**, then press OK or Select to edit. Use Up and Down to choose 1–12 servings, press OK or Select to confirm, or press Back to cancel. In the browser, click the number to edit, then use the arrows or type a number and press Enter to confirm. Ingredient amounts, prep and cook estimates, and directions update when the serving count is confirmed.
 
-Open **Nutrition** by clicking its button or pressing Left from Ingredients and then OK or Select. The panel shows estimated calories, protein, carbohydrates, fat, saturated fat, fiber, sugars, and sodium for one serving and for the selected batch. Ingredient weights and generic food profiles are approximate. Brands, cooking losses, optional toppings, and unmeasured salt can change actual values. [USDA FoodData Central SR Legacy data](https://fdc.nal.usda.gov/download-datasets/)
+The nutrition strip above the dish shows estimated calories, protein, carbohydrates, and fat for the selected number of servings. Click the strip, or press Left from Ingredients and then OK or Select, to see the full batch and per-serving estimates. Ingredient weights and generic food profiles are approximate. Brands, cooking losses, optional toppings, and unmeasured salt can change actual values. [USDA FoodData Central SR Legacy data](https://fdc.nal.usda.gov/download-datasets/)
 
 Click **Back** in the top left of an open menu to close it. On a remote, press Up from the first menu item and select **Back**, or use the remote's Back button.
 
@@ -85,7 +85,7 @@ The offline APK supports Android-based **Fire OS 6 and later**. Vega OS models, 
 | Key | Home | Recipe | Cook mode | Options menu |
 |---|---|---|---|---|
 | D-pad | move between cards and rows | up/down within a list, left/right between Ingredients and Directions | left/right (also up/down) change step | move |
-| OK | open the recipe | tick an ingredient; on a step, start cook mode there | start/stop the step's timer on a timed step, otherwise next step | choose |
+| OK | open the recipe | tick an ingredient, or open the highlighted step and start its timer if available | start or stop a timer, dismiss a finished timer, or move to the next untimed step | choose |
 | Back | exit the channel | Home | back to the recipe | close menu |
 | Play | cook mode for the focused card | cook mode (from the focused step) | back to the recipe | |
 | ◀◀ / ▶▶ | previous/next card | previous/next recipe | previous/next step | first/last option |
@@ -93,7 +93,7 @@ The offline APK supports Android-based **Fire OS 6 and later**. Vega OS models, 
 
 Ticked ingredients are remembered: in the Roku registry on the device, and in `localStorage` in the browser.
 
-**Cook-mode timers.** Any step that names a time ("simmer 3–4 minutes") gets a timer; `tools/build_data.py` picks the longest duration in the step (the low end of a range). On that step, OK starts or stops it. One timer runs at a time; it keeps counting on other steps and on the recipe card, and a toast says when time is up (the next OK dismisses it). While cook mode is open the Roku is told the viewer is active (`roAppManager.UpdateLastKeyPressTime`), and the browser asks for a screen wake lock where it can.
+**Step timers.** Click a timed direction or highlight it and press OK to open Cook Mode and start its timer. Select the timer panel or press OK on the original step to stop it. Play opens Cook Mode for the highlighted step without starting a timer. The timer panel identifies the running step as you move through the recipe. Back returns to the recipe, then to Home. Press Down from the recipe's nutrition strip or Right from Home's Filter to highlight the corner timer. Select it to return to the timed step. At zero, Culinote plays a chime where audio playback is enabled and keeps the alert visible until you select it. The app keeps the screen awake on Roku and in browsers that support wake lock while cooking or while a timer is running.
 
 ## Repository layout
 

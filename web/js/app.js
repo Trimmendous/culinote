@@ -11,12 +11,14 @@ function init() {
   document.getElementById('stage').appendChild(m.root.el);
   m.checks = loadChecks();
   m.screen = '';
+  m.timerBadgeFocused = false;
   m.rec = m.D.recipes[0];
   homeBuild();
   recipeBuild();
   cookBuild();
   applyTheme(loadTheme());
   menuBuild();
+  cookBadgeBuild();
   m.toast = mkGroup(m.root, 0, 0);
   m.toast.visible = false;
   mkPoster(m.toast, 'images/ui/parchment.9.png', 660, 936, 600, 76);
@@ -28,11 +30,13 @@ function init() {
 }
 
 function showScreen(name) {
+  cookBadgeFocus(false);
   m.screen = name;
   m.homeG.visible = (name === 'home');
   m.recG.visible = (name === 'recipe');
   m.cookG.visible = (name === 'cook');
   if (name === 'home') homeRender();
+  cookBadgeRender();
 }
 
 function onKeyEvent(key, press) {
@@ -42,6 +46,7 @@ function onKeyEvent(key, press) {
     menuShow();
     return true;
   }
+  if (m.timerBadgeFocused && cookBadgeKey(key)) return true;
   if (m.screen === 'home') return homeKey(key);
   if (m.screen === 'recipe') return recipeKey(key);
   if (m.screen === 'cook') return cookKey(key);
@@ -68,13 +73,18 @@ function pressKey(key) {
 }
 
 /* invisible hit area so mouse/touch can drive any focusable item */
-function webHit(node, w, h, fn) {
-  var d = document.createElement('div');
-  d.className = 'hit';
+function webHit(node, w, h, fn, label) {
+  var d = document.createElement(label ? 'button' : 'div');
+  d.className = label ? 'hit action-hit' : 'hit';
+  if (label) {
+    d.setAttribute('aria-label', label);
+    if (m.nativeFireTv) d.tabIndex = -1;
+  }
   d.style.width = w + 'px';
   d.style.height = h + 'px';
   d.addEventListener('click', function (e) { e.stopPropagation(); fn(); });
   node.el.appendChild(d);
+  return d;
 }
 
 /* Scale the TV canvas to the space left by the browser controls. */
@@ -162,6 +172,11 @@ function boot() {
   setRemoteVisible(!m.nativeFireTv && new URLSearchParams(location.search).get('remote') !== '0');
   applyQuery();
   window.addEventListener('resize', fitStage);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden || (!m.timer.on && m.screen !== 'cook')) return;
+    cookTick();
+    if (m.timer.on || m.screen === 'cook') cookKeepAwake();
+  });
   document.addEventListener('keydown', function (e) {
     if (e.target === m.rServingsInput && m.rs.zone === 'servingsEdit' && !m.nativeFireTv && !m.menuOpen &&
         !['Enter', 'Escape', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
@@ -191,6 +206,9 @@ function boot() {
     e.preventDefault();
     pressKey(e.deltaY > 0 ? 'down' : 'up');
   }, { passive: false });
+  document.getElementById('stage').addEventListener('click', function (e) {
+    if (m.timerBadgeFocused && !m.timerBadge.el.contains(e.target)) cookBadgeFocus(false);
+  }, true);
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(function () { relayout(); document.body.classList.add('fonts-ready'); });
   } else {

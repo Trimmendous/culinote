@@ -96,9 +96,11 @@ sub menuClose()
     m.menuG.visible = false
     m.mstack = []
     m.mQR.visible = false
+    cookBadgeRender()
 end sub
 
 sub menuRender()
+    cookBadgeRender()
     ml = m.L.menu
     cc = m.L.colors
     lv = m.mstack.Peek()

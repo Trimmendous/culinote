@@ -20,23 +20,28 @@ body { display: flex; flex-direction: column; overflow: hidden; }
 .sg-Label, .sg-MultiStyleLabel { line-height: 1.22; -webkit-font-smoothing: antialiased; }
 .sg-MultiStyleLabel span { font-weight: normal; }
 .hit { position: absolute; left: 0; top: 0; cursor: pointer; }
+.action-hit { background: transparent; border: 0; border-radius: 8px; padding: 0; }
+.action-hit:hover { background: #b8862e24; }
+.action-hit:focus-visible { outline: 3px solid #d6a44d; outline-offset: 4px; }
+.timer-announcement { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
 .home-filter-hit, .menu-back-hit { background: transparent; border: 0; border-radius: 8px; padding: 0; }
 .home-filter-hit:focus-visible, .menu-back-hit:focus-visible { outline: 3px solid #d6a44d; outline-offset: 4px; }
 .menu-back-hit:hover { background: #b8862e24; }
 .servings-input {
-  position: absolute; inset: 2px auto 2px 2px; width: 69px; box-sizing: border-box;
+  position: absolute; inset: 1px auto 1px 2px; width: 67px; box-sizing: border-box;
   color: #2d1b13; background: transparent; border: 0; padding: 0; text-align: center;
-  font-family: "HT Serif", Georgia, serif; appearance: textfield;
+  font-family: "HT SerifBold", Georgia, serif; appearance: textfield;
 }
+.servings-input:read-only { cursor: pointer; }
 .servings-input::-webkit-inner-spin-button { appearance: none; }
 .servings-arrow {
   position: absolute; right: 2px; width: 42px; height: 17px; border: 0; padding: 0;
-  background: transparent center / 22px 13px no-repeat; cursor: pointer;
+  background: transparent center / 16px 9px no-repeat; cursor: pointer;
 }
 .servings-up { top: 2px; background-image: url("../assets/images/ui/chev_up_ink.png"); }
 .servings-down { bottom: 2px; background-image: url("../assets/images/ui/chev_down_ink.png"); }
 .servings-arrow:hover { background-color: #b8862e38; }
-.servings-arrow:disabled { opacity: .35; cursor: default; }
+.servings-arrow:disabled { opacity: .55; cursor: default; }
 .servings-arrow:focus-visible, .servings-input:focus-visible { outline: 2px solid #80542c; outline-offset: -2px; }
 
 /* exit overlay (Back on Home) */

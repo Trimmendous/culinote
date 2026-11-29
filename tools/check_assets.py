@@ -75,6 +75,7 @@ def check_assets():
             check_ref(uri, fn)
     for icon in ("clock", "pot", "utensils", "hat", "heart"):
         check_ref("images/ui/icon_%s.png" % icon, "meta icons")
+    check_ref("sounds/timer-done.wav", "timer chime")
     # sizes
     total_imgs = 0
     for d, _, files in os.walk(os.path.join(ROKU, "images")):
@@ -108,7 +109,7 @@ def check_assets():
                 if ord(ch) > 127 and not all(ord(ch) in c for c in cps):
                     err("%s: UI string %r uses %r which the serif fonts lack" % (fn, lit, ch))
     # web mirror is byte-identical
-    for sub in ("images", "fonts"):
+    for sub in ("images", "fonts", "sounds"):
         for d, _, files in os.walk(os.path.join(ROKU, sub)):
             for fn in files:
                 if fn.startswith("."):
@@ -160,7 +161,8 @@ def check_package(zpath):
         bad = z.testzip()
     if bad:
         err("package: corrupt member %s" % bad)
-    for need in ("manifest", "source/main.brs", "components/MainScene.xml", "data/recipes.json", "data/layout.json"):
+    for need in ("manifest", "source/main.brs", "components/MainScene.xml", "data/recipes.json", "data/layout.json",
+                 "sounds/timer-done.wav"):
         if need not in names:
             err("package: %s not at zip root" % need)
     if any(n.startswith("images/web/") or n.endswith(".DS_Store") for n in names):

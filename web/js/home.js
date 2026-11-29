@@ -84,7 +84,7 @@ function homeOpenFilter() {
 function homeRender() {
   var hl = m.L.home, cc = m.L.colors, hs = m.hs;
   var vis = Math.floor(hl.rows.h / hl.rows.rowH);
-  m.homeFilterFocus.visible = hs.filter;
+  m.homeFilterFocus.visible = hs.filter && !m.timerBadgeFocused;
   if (hs.row < hs.top) hs.top = hs.row;
   if (hs.row >= hs.top + vis) hs.top = hs.row - vis + 1;
   removeKids(m.homeRows);
@@ -104,7 +104,7 @@ function homeRender() {
       if (c >= n) break;
       var rec = m.D.recipes[row.items[c]];
       var g = mkGroup(m.homeRows, (c - lft) * (cw + hl.card.gap), y + hl.rows.labelH);
-      if (!hs.filter && r === hs.row && c === col) {
+      if (!m.timerBadgeFocused && !hs.filter && r === hs.row && c === col) {
         g.scaleRotateCenter = [cw / 2, ch / 2];
         g.scale = [hl.card.focusScale, hl.card.focusScale];
         mkPoster(g, 'images/ui/focus.9.png', -22, -22, cw + 44, ch + 44);
@@ -148,6 +148,11 @@ function homeAdjacentRecipe(rpos, direction) {
 
 function homeKey(key) {
   var hs = m.hs, n = m.rows.length ? m.rows[hs.row].items.length : 0;
+  if (m.timerBadge.visible && ((hs.filter && key === 'up') ||
+      (key === 'right' && (hs.filter || hs.cols[hs.row] === n - 1)))) {
+    cookBadgeFocus(true);
+    return true;
+  }
   if (key === 'up') {
     if (hs.filter) return true;
     if (hs.row > 0) hs.row = hs.row - 1;

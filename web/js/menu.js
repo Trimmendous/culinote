@@ -98,9 +98,11 @@ function menuClose() {
   m.menuOpen = false;
   m.menuG.visible = false;
   m.mstack = [];
+  cookBadgeRender();
 }
 
 function menuRender() {
+  cookBadgeRender();
   var ml = m.L.menu, cc = m.L.colors, lv = m.mstack[m.mstack.length - 1];
   var n = lv.items.length;
   var start = 0, end = n;

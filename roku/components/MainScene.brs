@@ -7,12 +7,14 @@ sub init()
     m.root = m.top.findNode("root")
     m.checks = loadChecks()
     m.screen = ""
+    m.timerBadgeFocused = false
     m.rec = m.D.recipes[0]
     homeBuild()
     recipeBuild()
     cookBuild()
     applyTheme(loadTheme())
     menuBuild()
+    cookBadgeBuild()
     m.toast = mkGroup(m.root, 0, 0)
     m.toast.visible = false
     mkPoster(m.toast, "images/ui/parchment.9.png", 660, 936, 600, 76)
@@ -25,11 +27,13 @@ sub init()
 end sub
 
 sub showScreen(name as string)
+    cookBadgeFocus(false)
     m.screen = name
     m.homeG.visible = (name = "home")
     m.recG.visible = (name = "recipe")
     m.cookG.visible = (name = "cook")
     if name = "home" then homeRender()
+    cookBadgeRender()
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
@@ -38,6 +42,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if key = "options"
         menuShow()
         return true
+    end if
+    if m.timerBadgeFocused
+        if cookBadgeKey(key) then return true
     end if
     if m.screen = "home" then return homeKey(key)
     if m.screen = "recipe" then return recipeKey(key)
