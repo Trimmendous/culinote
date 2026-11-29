@@ -327,7 +327,22 @@ function placeItems(nodes, heights, gap, area, top) {
 
 function removeKids(g) { g.removeChildrenIndex(g.getChildCount(), 0); }
 
-function recipeAt(rpos) { return m.D.recipes[rpos]; }
+function recipeAt(rpos) {
+  var recipe = m.D.recipes[rpos];
+  return recipe.substitution && m.recipeSwaps[recipe.id] === true ? recipe.substitution.recipe : recipe;
+}
+
+function loadRecipeSwaps() {
+  try {
+    var saved = JSON.parse(localStorage.getItem('heirloom.recipeSwaps'));
+    if (saved && typeof saved === 'object' && !Array.isArray(saved)) return saved;
+  } catch (e) { /* keep choices in memory when storage is unavailable */ }
+  return {};
+}
+
+function saveRecipeSwaps() {
+  try { localStorage.setItem('heirloom.recipeSwaps', JSON.stringify(m.recipeSwaps)); } catch (e) { /* keep in memory */ }
+}
 
 function loadChecks() {
   try {

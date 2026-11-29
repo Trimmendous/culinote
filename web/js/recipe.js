@@ -122,6 +122,8 @@ function recipeOpen(rpos) {
 
 function recipeShow(rpos, previous) {
   var rl = m.L.recipe, cc = m.L.colors, r = recipeAt(rpos);
+  m.rSwap = m.D.recipes[rpos].substitution;
+  m.rSwapIndex = m.rSwap ? m.rSwap.ingredientIndex : -1;
   m.rec = r;
   m.rs = { rpos: rpos, zone: 'steps', ing: 0, ingTop: 0, sIdx: 0, stepTop: 0 };
   m.rServes = m.serveCounts[r.id] || r.serves;
@@ -162,6 +164,21 @@ function recipeShow(rpos, previous) {
       h = textHeight(lb, il.size, ingredient.length, tw);
       if (h < il.box + 6) h = il.box + 6;
       webHit(g, il.w - 40, h, recipeClick.bind(null, 'ing', i));
+      if (i === m.rSwapIndex) {
+        var swp = rl.swap;
+        var swapGroup = mkGroup(g, il.textX, h + swp.gap);
+        var label = 'Swap to ' + (m.recipeSwaps[r.id] === true ? m.rSwap.defaultLabel : m.rSwap.alternateLabel);
+        mkRect(swapGroup, '0x9A6E37A0', 0, 0, swp.w, swp.h);
+        mkRect(swapGroup, '0xE8CA92FF', 1, 1, swp.w - 2, swp.h - 2);
+        mkLabel(swapGroup, label, 'serifBold', swp.size, cc.ink, 0, 3, swp.w, 'center', 0);
+        webHit(swapGroup, swp.w, swp.h, function () {
+          if (m.menuOpen || m.rs.zone === 'servingsEdit') return;
+          m.rs.zone = 'swap';
+          m.rs.ing = m.rSwapIndex;
+          recipeToggleSwap();
+        }, label);
+        h += swp.gap + swp.h;
+      }
     }
     m.ingNodes.push(g);
     m.ingH.push(h);
@@ -237,6 +254,26 @@ function recipeSetServings(count) {
   recipeShow(m.rs.rpos, m.rs);
 }
 
+function recipeToggleSwap() {
+  var rid = m.rec.id, rs = m.rs, t = m.timer;
+  if (m.recipeSwaps[rid] === true) delete m.recipeSwaps[rid];
+  else m.recipeSwaps[rid] = true;
+  saveRecipeSwaps();
+  if (isChecked(rid, m.rSwapIndex)) setChecked(rid, m.rSwapIndex, false);
+  if (t.rid === rid && m.rSwap.changedSteps.indexOf(t.step) !== -1) {
+    if (t.on) {
+      t.on = false;
+      showToast('Timer stopped · ingredient changed');
+    }
+    if (t.done) cookDismissTimer();
+  }
+  if (Object.keys(m.homeAvoid).length) {
+    homeApplyFilter(m.homeCategory);
+    homeFocusRecipe(rs.rpos);
+  }
+  recipeShow(rs.rpos, rs);
+}
+
 function checkUri(rid, i) {
   if (isChecked(rid, i)) return 'images/ui/check_on.png';
   return 'images/ui/check_off.png';
@@ -281,12 +318,21 @@ function recipeLayout() {
   if (lastS > rs.stepTop) range += '–' + (lastS + 1);
   m.rStepRange.text = 'Showing ' + range + ' of ' + n + ' steps';
   cookBadgeRender();
-  if (rs.zone === 'ing') {
+  if (rs.zone === 'swap') {
+    var swap = rl.swap;
+    x = il.x + il.textX;
+    y = il.y + m.ingNodes[rs.ing].translation[1] + m.ingH[rs.ing] - swap.h;
+    w = swap.w;
+    h = swap.h;
+    m.rHi.color = '0xB8862E38';
+    m.rStepCount.text = 'OK to swap ingredients';
+  } else if (rs.zone === 'ing') {
     node = m.ingNodes[rs.ing];
     x = il.x - 12;
     y = il.y + node.translation[1] - 6;
     w = il.w - 22;
     h = m.ingH[rs.ing] + 12;
+    if (rs.ing === m.rSwapIndex) h -= rl.swap.h + rl.swap.gap;
     m.rHi.color = '0xB8862E38';
     m.rStepCount.text = 'Right to select directions';
   } else if (rs.zone === 'servings' || editing) {
@@ -354,19 +400,29 @@ function recipeKey(key) {
     return true;
   }
   if (key === 'up') {
-    if (rs.zone === 'ing') {
+    if (rs.zone === 'swap') {
+      rs.zone = 'ing';
+    } else if (rs.zone === 'ing') {
       i = rs.ing - 1;
       while (i >= 0 && ings[i].header) i = i - 1;
-      if (i >= 0) rs.ing = i;
+      if (i >= 0) {
+        rs.ing = i;
+        if (i === m.rSwapIndex) rs.zone = 'swap';
+      }
       else recipeFocusServings();
     } else if (rs.sIdx > 0) {
       rs.sIdx = rs.sIdx - 1;
     } else recipeFocusServings();
   } else if (key === 'down') {
-    if (rs.zone === 'ing') {
+    if (rs.zone === 'ing' && rs.ing === m.rSwapIndex) {
+      rs.zone = 'swap';
+    } else if (rs.zone === 'ing' || rs.zone === 'swap') {
       i = rs.ing + 1;
       while (i < ings.length && ings[i].header) i = i + 1;
-      if (i < ings.length) rs.ing = i;
+      if (i < ings.length) {
+        rs.ing = i;
+        rs.zone = 'ing';
+      }
     } else if (rs.sIdx < m.stepNodes.length - 1) {
       rs.sIdx = rs.sIdx + 1;
     }
@@ -378,6 +434,9 @@ function recipeKey(key) {
     if (rs.zone === 'servings') {
       rs.draftServes = m.rServes;
       rs.zone = 'servingsEdit';
+    } else if (rs.zone === 'swap') {
+      recipeToggleSwap();
+      return true;
     } else if (rs.zone === 'ing') {
       setChecked(m.rec.id, rs.ing, !isChecked(m.rec.id, rs.ing));
       recipeRefreshChecks();

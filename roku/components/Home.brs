@@ -50,7 +50,8 @@ sub homeApplyFilter(category as string)
             items = []
             for each idx in row.items
                 matched = false
-                for each ingredient in m.D.recipes[idx].ingredientFilters
+                recipe = recipeAt(idx)
+                for each ingredient in recipe.ingredientFilters
                     if m.homeAvoid.DoesExist(ingredient)
                         matched = true
                         exit for
@@ -124,7 +125,7 @@ sub homeRender()
         ' one card past the visible ones: it peeks in from the right edge (clipped) to show the row goes on
         for c = lft to lft + hl.card.visible
             if c >= n then exit for
-            rec = m.D.recipes[row.items[c]]
+            rec = recipeAt(row.items[c])
             g = mkGroup(m.homeRows, (c - lft) * (cw + hl.card.gap), y + hl.rows.labelH)
             if not m.timerBadgeFocused and not hs.filter and r = hs.row and c = col
                 g.scaleRotateCenter = [cw / 2, ch / 2]

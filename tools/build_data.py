@@ -27,7 +27,7 @@ REQUIRED = {
     "ingredients": list, "steps": list, "kitchenNote": str, "accent": dict,
     "image": str, "photo": str, "tags": list,
 }
-OPTIONAL = {"cookware", "prepVariableMin", "cookVariableMin"}
+OPTIONAL = {"cookware", "prepVariableMin", "cookVariableMin", "substitution"}
 # Map recipe wording to exclusion groups. This includes common ingredients in
 # standard products such as wheat in dried pasta and fish in Worcestershire sauce.
 INGREDIENT_FILTERS = {
@@ -54,7 +54,7 @@ INGREDIENT_FILTERS = {
     "Tomato": r"\btomato(?:es)?\b",
     "Beef": r"\bbeef\b",
     "Chicken": r"\bchicken\b",
-    "Pork": r"\b(?:pork|ham|bacon|lard)\b",
+    "Pork": r"\b(?:pork|ham|lard)\b|(?<!turkey )\bbacon\b",
 }
 DIFFICULTIES = ["Easy", "Medium", "Hard"]
 MAX_SERVINGS = 12
@@ -254,14 +254,23 @@ def load_nutrition(doc):
     for recipe in doc["recipes"]:
         source = data["recipes"].get(recipe["id"])
         if not source:
+            if "substitution" in recipe:
+                err(f'{recipe["id"]}: add nutrition weights for both ingredient options')
             continue
         if source["serves"] != recipe["serves"]:
             err(f'{recipe["id"]}: update nutrition weights for the new default servings')
             continue
-        components = [(data["foods"][food]["per100g"], grams)
-                      for food, grams in source["grams"].items()]
-        totals[recipe["id"]] = [sum(values[index] * grams / 100 for values, grams in components)
-                                for index in range(len(data["nutrientOrder"]))]
+        grams_by_variant = {False: source["grams"]}
+        if "substitution" in recipe:
+            alternate = source.get("substitutionGrams")
+            if not alternate:
+                err(f'{recipe["id"]}: add substitution nutrition weights')
+            else:
+                grams_by_variant[True] = {**source["grams"], **alternate}
+        for swapped, weights in grams_by_variant.items():
+            components = [(data["foods"][food]["per100g"], grams) for food, grams in weights.items()]
+            totals[recipe["id"], swapped] = [sum(values[index] * grams / 100 for values, grams in components)
+                                            for index in range(len(data["nutrientOrder"]))]
     return totals
 
 
@@ -432,55 +441,103 @@ def validate(doc, layout):
             err("%s: photo must be one of images/photos/{%s}.png" % (where, ",".join(sorted(photos))))
         if not all(isinstance(t, str) and re.fullmatch(r"[a-z0-9-]+", t) for t in r["tags"]):
             err("%s: tags must be lowercase-kebab strings" % where)
+        if "substitution" in r:
+            swap = r["substitution"]
+            if (not isinstance(swap, dict) or
+                    set(swap) - {"ingredientIndex", "defaultLabel", "alternateLabel", "ingredient", "cookMin", "steps"} or
+                    not {"ingredientIndex", "defaultLabel", "alternateLabel", "ingredient", "steps"} <= swap.keys()):
+                err(f"{where}: invalid substitution fields")
+                continue
+            idx = swap["ingredientIndex"]
+            if (type(idx) is not int or not 0 <= idx < len(r["ingredients"]) or
+                    not isinstance(r["ingredients"][idx], str) or not isinstance(swap["ingredient"], str)):
+                err(f"{where}: substitution must replace an ingredient line")
+                continue
+            if not all(isinstance(swap[k], str) and 0 < len(swap[k].strip()) <= 20
+                       for k in ("defaultLabel", "alternateLabel")):
+                err(f"{where}: substitution labels must be short")
+                continue
+            for key in ("defaultLabel", "alternateLabel"):
+                check_glyphs(fonts["serifBold"], swap[key], where + " substitution label")
+            step_keys = {str(j) for j in range(len(r["steps"]))}
+            if not isinstance(swap["steps"], dict) or swap["steps"].keys() - step_keys:
+                err(f"{where}: substitution steps must refer to existing steps")
+                continue
+            validate({**doc, "recipes": [substituted_recipe(r)]}, layout)
+
+
+def substituted_recipe(recipe):
+    swap = recipe["substitution"]
+    out = {key: value for key, value in recipe.items() if key != "substitution"}
+    out["ingredients"] = recipe["ingredients"].copy()
+    out["ingredients"][swap["ingredientIndex"]] = swap["ingredient"]
+    out["steps"] = [swap["steps"].get(str(i), step) for i, step in enumerate(recipe["steps"])]
+    out["cookMin"] = swap.get("cookMin", recipe["cookMin"])
+    return out
+
+
+def normalise_recipe(r, totals):
+    lst = []
+    for ing in r["ingredients"]:
+        if isinstance(ing, str):
+            lst.append({"text": ing, "header": False})
+        else:
+            lst.append({"text": ing["group"], "header": True})
+            lst.extend({"text": s, "header": False} for s in ing["items"])
+    n = {key: value for key, value in r.items() if key != "substitution"}
+    n["ingredients"] = [{**item, "text": render_quantity(item["text"], r["serves"], r["serves"], not item["header"])}
+                        for item in lst]
+    n["cookwareText"] = ", ".join(r.get("cookware", []))
+    ingredient_text = " ".join(item["text"] for item in lst if not item["header"])
+    n["ingredientFilters"] = [name for name, pattern in INGREDIENT_FILTERS.items()
+                              if re.search(pattern, ingredient_text, re.I)]
+    n["steps"] = []
+    for st in r["steps"]:
+        step_text = render_step(st, r["serves"], r["serves"])
+        sec, label = step_timing(st, step_text)
+        n["steps"].append({"lead": st["lead"], "text": step_text, "timer": sec, "timerText": label})
+    n["servingVariants"] = []
+    for serves in range(1, MAX_SERVINGS + 1):
+        variant = {**serving_times(r, serves), "ingredients": {}, "steps": {}, "timers": {}}
+        if totals is not None:
+            variant.update(nutrition_fields(totals, r["serves"], serves))
+        for i, item in enumerate(lst):
+            if item["header"]:
+                continue
+            scaled = render_quantity(item["text"], r["serves"], serves, True)
+            if scaled != n["ingredients"][i]["text"]:
+                variant["ingredients"][str(i)] = scaled
+        for i, step in enumerate(r["steps"]):
+            scaled = render_step(step, r["serves"], serves)
+            if scaled != n["steps"][i]["text"]:
+                variant["steps"][str(i)] = scaled
+                sec, label = step_timing(step, scaled)
+                if sec != n["steps"][i]["timer"]:
+                    variant["timers"][str(i)] = {"timer": sec, "timerText": label}
+        n["servingVariants"].append(variant)
+    n["prepText"] = fmt_minutes(r["prepMin"])
+    n["cookText"] = fmt_minutes(r["cookMin"]) if r["cookMin"] else "None"
+    n["totalText"] = fmt_minutes(r["prepMin"] + r["cookMin"])
+    n["garnish"] = "images/garnish/%s.png" % r["accent"]["garnish"]
+    n["thumb"] = r["image"]
+    return n
 
 
 def normalise(doc, nutrition):
     out = []
     for r in doc["recipes"]:
-        lst = []
-        for ing in r["ingredients"]:
-            if isinstance(ing, str):
-                lst.append({"text": ing, "header": False})
-            else:
-                lst.append({"text": ing["group"], "header": True})
-                lst.extend({"text": s, "header": False} for s in ing["items"])
-        n = dict(r)
-        n["ingredients"] = [{**item, "text": render_quantity(item["text"], r["serves"], r["serves"], not item["header"])}
-                            for item in lst]
-        n["cookwareText"] = ", ".join(r.get("cookware", []))
-        ingredient_text = " ".join(item["text"] for item in lst if not item["header"])
-        n["ingredientFilters"] = [name for name, pattern in INGREDIENT_FILTERS.items()
-                                  if re.search(pattern, ingredient_text, re.I)]
-        n["steps"] = []
-        for st in r["steps"]:
-            step_text = render_step(st, r["serves"], r["serves"])
-            sec, label = step_timing(st, step_text)
-            n["steps"].append({"lead": st["lead"], "text": step_text, "timer": sec, "timerText": label})
-        totals = nutrition.get(r["id"])
-        n["servingVariants"] = []
-        for serves in range(1, MAX_SERVINGS + 1):
-            variant = {**serving_times(r, serves), "ingredients": {}, "steps": {}, "timers": {}}
-            if totals is not None:
-                variant.update(nutrition_fields(totals, r["serves"], serves))
-            for i, item in enumerate(lst):
-                if item["header"]:
-                    continue
-                scaled = render_quantity(item["text"], r["serves"], serves, True)
-                if scaled != n["ingredients"][i]["text"]:
-                    variant["ingredients"][str(i)] = scaled
-            for i, step in enumerate(r["steps"]):
-                scaled = render_step(step, r["serves"], serves)
-                if scaled != n["steps"][i]["text"]:
-                    variant["steps"][str(i)] = scaled
-                    sec, label = step_timing(step, scaled)
-                    if sec != n["steps"][i]["timer"]:
-                        variant["timers"][str(i)] = {"timer": sec, "timerText": label}
-            n["servingVariants"].append(variant)
-        n["prepText"] = fmt_minutes(r["prepMin"])
-        n["cookText"] = fmt_minutes(r["cookMin"]) if r["cookMin"] else "None"
-        n["totalText"] = fmt_minutes(r["prepMin"] + r["cookMin"])
-        n["garnish"] = "images/garnish/%s.png" % r["accent"]["garnish"]
-        n["thumb"] = r["image"]
+        n = normalise_recipe(r, nutrition.get((r["id"], False)))
+        if "substitution" in r:
+            swap = r["substitution"]
+            idx = sum(1 if isinstance(item, str) else 1 + len(item["items"])
+                      for item in r["ingredients"][:swap["ingredientIndex"]])
+            n["substitution"] = {
+                "ingredientIndex": idx,
+                "defaultLabel": swap["defaultLabel"],
+                "alternateLabel": swap["alternateLabel"],
+                "changedSteps": [int(i) for i in swap["steps"]],
+                "recipe": normalise_recipe(substituted_recipe(r), nutrition.get((r["id"], True))),
+            }
         out.append(n)
     cats = [c for c in doc["categories"] if any(r["category"] == c for r in out)]
     # stable home order: category order, then title

@@ -58,7 +58,7 @@
       "difficulty": "Easy",
       "cookware": ["Large skillet", "Nonstick skillet", "Mixing bowl", "Toaster"],
       "ingredients": [
-        "4 slices bacon",
+        "4 slices pork bacon",
         "4 large eggs",
         "4 slices white sandwich bread",
         "2 Tbsp unsalted butter, divided",
@@ -71,9 +71,20 @@
         {"lead": "Scramble gently.", "text": "Use half the butter for the eggs, dividing it among {{batches}}. Cook in a nonstick skillet over medium-low heat for 2–4 minutes per batch. Sweep a spatula across the pan until soft curds form and no runny egg remains.", "batchServes": 4, "batchCookSeconds": 180},
         {"lead": "Toast and serve.", "text": "Toast the bread until golden, spread it with the remaining butter and serve alongside the eggs and bacon."}
       ],
+      "substitution": {
+        "ingredientIndex": 0,
+        "defaultLabel": "Pork bacon",
+        "alternateLabel": "Turkey bacon",
+        "ingredient": "4 slices turkey bacon",
+        "cookMin": 10,
+        "steps": {
+          "0": {"lead": "Cook the turkey bacon.", "text": "Cook the strips in a nonstick skillet over medium heat in {{batches}}. Follow the package directions. Allow about 5–8 minutes per batch, turning for even browning. Cook raw turkey bacon to 165°F. Transfer to a clean plate.", "batchServes": 2, "batchCookSeconds": 360},
+          "3": {"lead": "Toast and serve.", "text": "Toast the bread until golden, spread it with the remaining butter and serve alongside the eggs and turkey bacon."}
+        }
+      },
       "kitchenNote": "For the warmest plate, start the toast as the eggs go into the skillet.",
       "accent": {"garnish": "butter", "color": "#D7A34D"},
-      "image": "images/dishes/recipe-card.jpg",
+      "image": "images/dishes/eggs-bacon-and-toast.jpg",
       "photo": "images/photos/farmhouse.png",
       "tags": ["eggs", "bacon", "diner"]
     },
@@ -107,7 +118,7 @@
       ],
       "kitchenNote": "The number of waffles depends on the iron. A smaller iron makes more waffles from the same batter.",
       "accent": {"garnish": "wheat", "color": "#DAA952"},
-      "image": "images/dishes/recipe-card.jpg",
+      "image": "images/dishes/crispy-homemade-waffles.jpg",
       "photo": "images/photos/farmhouse.png",
       "tags": ["waffles", "waffle-iron", "brunch"]
     },

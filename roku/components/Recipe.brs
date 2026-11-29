@@ -85,6 +85,9 @@ sub recipeShow(rpos as integer, previous = invalid as dynamic)
     rl = m.L.recipe
     cc = m.L.colors
     r = recipeAt(rpos)
+    m.rSwap = m.D.recipes[rpos].substitution
+    m.rSwapIndex = -1
+    if m.rSwap <> invalid then m.rSwapIndex = m.rSwap.ingredientIndex
     m.rec = r
     m.rs = { rpos: rpos, zone: "steps", ing: 0, ingTop: 0, sIdx: 0, stepTop: 0 }
     m.rServes = m.serveCounts[r.id]
@@ -130,6 +133,16 @@ sub recipeShow(rpos as integer, previous = invalid as dynamic)
             lb = mkLabel(g, ingredient, "serif", il.size, cc.ink, il.textX, 0, tw, "left", 3)
             h = textHeight(lb, il.size, Len(ingredient), tw)
             if h < il["box"] + 6 then h = il["box"] + 6
+            if i = m.rSwapIndex
+                swp = rl.swap
+                swapGroup = mkGroup(g, il.textX, h + swp.gap)
+                label = "Swap to " + m.rSwap.alternateLabel
+                if m.recipeSwaps[r.id] = true then label = "Swap to " + m.rSwap.defaultLabel
+                mkRect(swapGroup, "0x9A6E37A0", 0, 0, swp.w, swp.h)
+                mkRect(swapGroup, "0xE8CA92FF", 1, 1, swp.w - 2, swp.h - 2)
+                mkLabel(swapGroup, label, "serifBold", swp.size, cc.ink, 0, 3, swp.w, "center", 0)
+                h = h + swp.gap + swp.h
+            end if
         end if
         m.ingNodes.Push(g)
         m.ingH.Push(h)
@@ -197,6 +210,35 @@ sub recipeSetServings(count as integer)
     recipeShow(m.rs.rpos, m.rs)
 end sub
 
+sub recipeToggleSwap()
+    rid = m.rec.id
+    rs = m.rs
+    t = m.timer
+    if m.recipeSwaps[rid] = true
+        m.recipeSwaps.Delete(rid)
+    else
+        m.recipeSwaps[rid] = true
+    end if
+    saveRecipeSwaps()
+    if isChecked(rid, m.rSwapIndex) then setChecked(rid, m.rSwapIndex, false)
+    if t.rid = rid
+        for each stepIdx in m.rSwap.changedSteps
+            if stepIdx <> t.step then continue for
+            if t.on
+                t.on = false
+                showToast("Timer stopped · ingredient changed")
+            end if
+            if t.done then cookDismissTimer()
+            exit for
+        end for
+    end if
+    if m.homeAvoid.Count() > 0
+        homeApplyFilter(m.homeCategory)
+        homeFocusRecipe(rs.rpos)
+    end if
+    recipeShow(rs.rpos, rs)
+end sub
+
 function checkUri(rid as string, i as integer) as string
     if isChecked(rid, i) then return "images/ui/check_on.png"
     return "images/ui/check_off.png"
@@ -252,12 +294,21 @@ sub recipeLayout()
     if lastS > rs.stepTop then shown = shown + "–" + (lastS + 1).ToStr()
     m.rStepRange.text = "Showing " + shown + " of " + n.ToStr() + " steps"
     cookBadgeRender()
-    if rs.zone = "ing"
+    if rs.zone = "swap"
+        swp = rl.swap
+        x = il.x + il.textX
+        y = il.y + m.ingNodes[rs.ing].translation[1] + m.ingH[rs.ing] - swp.h
+        w = swp.w
+        h = swp.h
+        m.rHi.color = "0xB8862E38"
+        m.rStepCount.text = "OK to swap ingredients"
+    else if rs.zone = "ing"
         node = m.ingNodes[rs.ing]
         x = il.x - 12
         y = il.y + node.translation[1] - 6
         w = il.w - 22
         h = m.ingH[rs.ing] + 12
+        if rs.ing = m.rSwapIndex then h = h - rl.swap.h - rl.swap.gap
         m.rHi.color = "0xB8862E38"
         m.rStepCount.text = "Right to select directions"
     else if rs.zone = "servings" or editing
@@ -329,13 +380,16 @@ function recipeKey(key as string) as boolean
         return true
     end if
     if key = "up"
-        if rs.zone = "ing"
+        if rs.zone = "swap"
+            rs.zone = "ing"
+        else if rs.zone = "ing"
             i = rs.ing - 1
             while i >= 0 and ings[i].header
                 i = i - 1
             end while
             if i >= 0
                 rs.ing = i
+                if i = m.rSwapIndex then rs.zone = "swap"
             else
                 recipeFocusServings()
             end if
@@ -345,12 +399,17 @@ function recipeKey(key as string) as boolean
             recipeFocusServings()
         end if
     else if key = "down"
-        if rs.zone = "ing"
+        if rs.zone = "ing" and rs.ing = m.rSwapIndex
+            rs.zone = "swap"
+        else if rs.zone = "ing" or rs.zone = "swap"
             i = rs.ing + 1
             while i < ings.Count() and ings[i].header
                 i = i + 1
             end while
-            if i < ings.Count() then rs.ing = i
+            if i < ings.Count()
+                rs.ing = i
+                rs.zone = "ing"
+            end if
         else if rs.sIdx < m.stepNodes.Count() - 1
             rs.sIdx = rs.sIdx + 1
         end if
@@ -366,6 +425,9 @@ function recipeKey(key as string) as boolean
         if rs.zone = "servings"
             rs.draftServes = m.rServes
             rs.zone = "servingsEdit"
+        else if rs.zone = "swap"
+            recipeToggleSwap()
+            return true
         else if rs.zone = "ing"
             setChecked(m.rec.id, rs.ing, not isChecked(m.rec.id, rs.ing))
             recipeRefreshChecks()

@@ -10,6 +10,7 @@ function init() {
   m.root = new Group('Group', null);
   document.getElementById('stage').appendChild(m.root.el);
   m.checks = loadChecks();
+  m.recipeSwaps = loadRecipeSwaps();
   m.screen = '';
   m.timerBadgeFocused = false;
   m.rec = m.D.recipes[0];

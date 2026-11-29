@@ -6,6 +6,7 @@ sub init()
     m.top.backgroundColor = "0x160F0AFF"
     m.root = m.top.findNode("root")
     m.checks = loadChecks()
+    m.recipeSwaps = loadRecipeSwaps()
     m.screen = ""
     m.timerBadgeFocused = false
     m.rec = m.D.recipes[0]

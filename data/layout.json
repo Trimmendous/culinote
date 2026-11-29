@@ -38,6 +38,7 @@
     "ingCard": {"x": 96, "y": 548, "w": 624, "h": 478},
     "ingHeader": {"x": 214, "y": 556, "w": 480, "size": 58},
     "ingList": {"x": 128, "y": 650, "w": 566, "h": 356, "size": 28, "gap": 10, "box": 28, "textX": 44},
+    "swap": {"w": 310, "h": 37, "gap": 5, "size": 25},
     "garnishSmall": {"x": 100, "y": 538, "s": 116},
     "titleCard": {"x": 744, "y": 128, "w": 1050, "h": 330},
     "title": {"x": 790, "y": 142, "w": 840, "h": 104, "size": 78, "sizeLong": 62, "longAt": 24},

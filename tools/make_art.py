@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Generate every image the app uses. Nothing here is third-party art.
+"""Generate the app's programmatic artwork.
 
   python3 tools/make_art.py            # build everything that is missing
-  python3 tools/make_art.py --force    # rebuild everything
+  python3 tools/make_art.py --force    # rebuild programmatic artwork
   python3 tools/make_art.py dishes     # rebuild one group (ui, icons, garnish, photos, dishes, channel, ninepatch)
 
 Vector art is written as SVG, rasterised by tools/render.swift (WebKit, macOS system
@@ -1729,9 +1729,15 @@ def main():
     if want("photos"):
         jobs += [("photos/%s.png" % p, photo_svg(p), PHOTO_W, PHOTO_H, None) for p in PHOTOS]
     if want("dishes"):
+        with open(os.path.join(ROOT, "design", "recipe-photos.json"), encoding="utf-8") as f:
+            recipe_photos = json.load(f)["recipes"]
         jobs.append(("dishes/recipe-card.jpg", recipe_card_svg(), DISH_W, DISH_H, 80))
         for r in data["recipes"]:
             if r["image"] == "images/dishes/recipe-card.jpg":
+                continue
+            if r["id"] in recipe_photos:
+                if not os.path.isfile(os.path.join(ROOT, "roku", r["image"])):
+                    sys.exit("missing ComfyUI dish photo: %s" % r["image"])
                 continue
             if r["id"] not in DISHES:
                 sys.exit("no dish illustration for %s: add one to DISHES in tools/make_art.py" % r["id"])

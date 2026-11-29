@@ -123,8 +123,25 @@ sub removeKids(g as object)
 end sub
 
 function recipeAt(rpos as integer) as object
-    return m.D.recipes[rpos]
+    recipe = m.D.recipes[rpos]
+    if recipe.DoesExist("substitution") and m.recipeSwaps[recipe.id] = true then return recipe.substitution.recipe
+    return recipe
 end function
+
+function loadRecipeSwaps() as object
+    sec = CreateObject("roRegistrySection", "heirloom")
+    if sec.Exists("recipeSwaps")
+        saved = ParseJson(sec.Read("recipeSwaps"))
+        if Type(saved) = "roAssociativeArray" then return saved
+    end if
+    return {}
+end function
+
+sub saveRecipeSwaps()
+    sec = CreateObject("roRegistrySection", "heirloom")
+    sec.Write("recipeSwaps", FormatJson(m.recipeSwaps))
+    sec.Flush()
+end sub
 
 function loadChecks() as object
     sec = CreateObject("roRegistrySection", "heirloom")

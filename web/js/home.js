@@ -54,7 +54,7 @@ function homeApplyFilter(category) {
   m.homeCategories.forEach(function (row) {
     if (category && row.title !== category) return;
     var items = row.items.filter(function (index) {
-      return !m.D.recipes[index].ingredientFilters.some(function (ingredient) { return m.homeAvoid[ingredient]; });
+      return !recipeAt(index).ingredientFilters.some(function (ingredient) { return m.homeAvoid[ingredient]; });
     });
     if (!items.length) return;
     m.rows.push({ title: row.title, items: items });
@@ -102,7 +102,7 @@ function homeRender() {
     // one card past the visible ones: it peeks in from the right edge (clipped) to show the row goes on
     for (var c = lft; c <= lft + hl.card.visible; c++) {
       if (c >= n) break;
-      var rec = m.D.recipes[row.items[c]];
+      var rec = recipeAt(row.items[c]);
       var g = mkGroup(m.homeRows, (c - lft) * (cw + hl.card.gap), y + hl.rows.labelH);
       if (!m.timerBadgeFocused && !hs.filter && r === hs.row && c === col) {
         g.scaleRotateCenter = [cw / 2, ch / 2];

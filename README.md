@@ -30,11 +30,13 @@ Choose **Filter** in the top left to show one recipe category, or choose **All C
 
 In **Filter → Ingredients to Avoid**, select an ingredient to toggle it. Each selection takes effect immediately and is saved. The home screen marks active filters and shows the category, result count, and a summary of excluded ingredients. **Clear Exclusions** restores recipes in the current category. For allergies, check package labels and cross-contact. The filter uses listed ingredients and common aliases. [FDA food allergy guidance](https://www.fda.gov/consumers/consumer-updates/have-food-allergies-read-label)
 
-Each recipe lists its cookware below the dish illustration.
+Each recipe lists its cookware below the dish photo.
 
 Recipes open with Direction 1 highlighted. Use Up and Down to scroll, Left to select Ingredients, and Right to return to Directions. The bar under Directions shows which steps are visible and points to any offscreen steps. In the browser, scroll over Directions or click the scroll cue.
 
 Press Up from the first ingredient or direction to highlight **Serves**, then press OK or Select to edit. Use Up and Down to choose 1–12 servings, press OK or Select to confirm, or press Back to cancel. In the browser, click the number to edit, then use the arrows or type a number and press Enter to confirm. Ingredient amounts, prep and cook estimates, and directions update when the serving count is confirmed.
+
+On recipes with an ingredient swap, select the **Swap to** button beneath that ingredient. With a remote, press Down from the ingredient and then OK or Select. The recipe remembers your choice and updates the directions, cook time, nutrition, and ingredient filters.
 
 The nutrition strip above the dish shows estimated calories, protein, carbohydrates, and fat for the selected number of servings. Click the strip, or press Left from Ingredients and then OK or Select, to see the full batch and per-serving estimates. Ingredient weights and generic food profiles are approximate. Brands, cooking losses, optional toppings, and unmeasured salt can change actual values. [USDA FoodData Central SR Legacy data](https://fdc.nal.usda.gov/download-datasets/)
 
@@ -105,7 +107,8 @@ web/                   browser clone: index.html, css/, js/ (one file per Roku .
 fire-tv/               Android launcher and remote input for the shared web cookbook
 tools/build_data.py    validate recipes (schema, glyph coverage, food-safety sanity), write generated files and RECIPES.md
 tools/add_recipe.py    add a recipe interactively and refresh the shared catalog
-tools/make_art.py      generate every image (SVG -> WebKit via tools/render.swift -> PNG/JPG with sips)
+tools/make_art.py      generate programmatic art (SVG -> WebKit via tools/render.swift -> PNG/JPG with sips)
+design/recipe-photos.json  ComfyUI prompts, seeds, and render settings for the recipe photos
 tools/brs_lint.py      offline BrightScript lint and Roku↔web lockstep check
 tools/check_assets.py  asset, size, manifest, credit and package checks
 tools/web_test.js      headless behaviour test of the web clone (Node, no dependencies)
@@ -126,7 +129,7 @@ How Roku and web stay in lockstep:
 2. Open `web/index.html` to try the recipe. The wizard validates it, uses a shared recipe-card illustration, and refreshes the browser catalog, Roku data, and `RECIPES.md`.
 3. Run `scripts/check.sh --fire-tv` to verify the catalog and rebuild both TV packages. Run `scripts/check.sh` for Roku alone.
 
-Use `python3 tools/add_recipe.py --dry-run` to validate an entry before saving. You can also edit `data/recipes.json` directly. For custom artwork, set the image to `images/dishes/<id>.jpg` and add the illustration to `DISHES` in `tools/make_art.py`.
+Use `python3 tools/add_recipe.py --dry-run` to validate an entry before saving. You can also edit `data/recipes.json` directly. For a custom photo, save a 608 × 404 JPEG in `roku/images/dishes/<id>.jpg`, set that image path in the recipe, and add its ID to `design/recipe-photos.json`. For a programmatic illustration, add it to `DISHES` in `tools/make_art.py`.
 
 Start ingredient lines with a quantity such as `2 cups rice` so they scale automatically. Mark additional quantities in ingredients or directions with double braces, such as `Stir in {{2 tablespoons}} olive oil.` Leave times, temperatures, and per-item portions unmarked. Use `{{4|pork chop|pork chops}}` for a quantity with custom singular and plural forms.
 

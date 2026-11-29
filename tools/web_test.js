@@ -490,6 +490,29 @@ ok(M().D.recipes.every(recipe => recipe.servingVariants.every(v => /protein.*car
   'all recipes have nutrition estimates at every serving size');
 
 {
+  const breakfast = M().D.recipes.findIndex(recipe => recipe.id === 'eggs-bacon-and-toast');
+  run(`recipeOpen(${breakfast}); recipeSetServings(4); cookOpen(0)`);
+  press('OK', 'back', 'left', 'OK', 'down', 'down', 'OK', 'up');
+  ok(M().rs.zone === 'swap' && M().timer.on, 'remote can focus the swap separately from the ingredient checks');
+  const porkSummary = M().rNutritionLabel.text;
+  press('OK');
+  ok(!M().timer.on && M().toastLabel.text === 'Timer stopped · ingredient changed', 'swapping stops the old bacon timer');
+  ok(run("recipeScaledText('ingredients', 0, m.rec.ingredients[0].text)") === '8 slices turkey bacon' &&
+    run('recipeStepTiming(0).timer') === 300 && run('recipeStepText(0)').includes('165°F') &&
+    run('recipeStepText(3)').includes('turkey bacon'), 'turkey bacon scales and updates the cooking and serving steps');
+  ok(M().rServes === 4 && M().rNutritionLabel.text.startsWith('4 servings · 1829 kcal') &&
+    M().rNutritionLabel.text !== porkSummary && M().servingVariant.nutritionText.includes('Per serving\n457 kcal'),
+    'both nutrition estimates update without changing the serving count');
+  ok(!run("isChecked(m.rec.id, 0)") && run("isChecked(m.rec.id, 1)"), 'only the swapped ingredient is unchecked');
+  ok(run('loadRecipeSwaps()[m.rec.id]') === true, 'the substitution is saved');
+  run('m.homeAvoid.Pork = true; homeApplyFilter("Breakfast")');
+  ok(M().homeMatches.includes(breakfast), 'the Pork exclusion keeps the turkey bacon version');
+  press('OK');
+  ok(!M().homeMatches.includes(breakfast) && M().rNutritionLabel.text === porkSummary, 'swapping back restores pork nutrition and exclusion');
+  run(`delete m.homeAvoid.Pork; homeApplyFilter(''); delete m.serveCounts[m.rec.id]; setChecked(m.rec.id, 1, false)`);
+}
+
+{
   run("recipeOpen(m.D.recipes.findIndex((r) => r.id === 'steak-seasoned-skillet-pork-chops'))");
   ok(M().rStepCount.text === 'Step 1 of 9', 'recipe highlights the first direction');
   const visibleSteps = M().stepNodes.filter(node => node.visible).length;
