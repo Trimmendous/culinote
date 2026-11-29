@@ -12,9 +12,10 @@ Each one's full licence text sits next to it in `roku/fonts/licenses/`, and thos
 | `PinyonScript-Regular.ttf` | Pinyon Script (titles) | © The Pinyon Project Authors (SorkinType) | https://github.com/google/fonts/tree/main/ofl/pinyonscript | OFL 1.1 (`licenses/PinyonScript-OFL.txt`) |
 | `CrimsonText-Regular.ttf` | Crimson Text (body) | © 2010 The Crimson Text Project Authors (Sebastian Kosch) | https://github.com/google/fonts/tree/main/ofl/crimsontext | OFL 1.1 (`licenses/CrimsonText-OFL.txt`) |
 | `CrimsonText-Bold.ttf` | Crimson Text Bold (leads, meta) | © 2010 The Crimson Text Project Authors (Sebastian Kosch) | https://github.com/google/fonts/tree/main/ofl/crimsontext | OFL 1.1 (`licenses/CrimsonText-OFL.txt`) |
+| `GreatVibes-Regular.ttf` | Great Vibes (Culinote wordmark) | © 2015 The Great Vibes Pro Project Authors | https://github.com/google/fonts/tree/main/ofl/greatvibes | OFL 1.1 (`licenses/GreatVibes-OFL.txt`) |
 | `Kalam-Regular.ttf` | Kalam (kitchen notes) | © 2014 Indian Type Foundry | https://github.com/google/fonts/tree/main/ofl/kalam | OFL 1.1 (`licenses/Kalam-OFL.txt`) |
 
-The fonts are bundled unmodified. `web/assets/fonts/` is a byte-identical copy.
+Great Vibes is bundled as a basic Latin subset for the Culinote wordmark. `web/assets/fonts/` is a byte-identical copy.
 
 ## Images
 
@@ -22,9 +23,10 @@ The app's illustrations are generated from source in this repository. The recipe
 
 | Images | Made by |
 |---|---|
-| `roku/images/ui/*_bg.jpg`: textured backgrounds, gold filigree frame, farmhouse-and-laurel crest, leafy vine (recipe screen), deckled parchment panels | `tools/make_art.py` (SVG), rasterised by `tools/render.swift` (WebKit) |
+| `roku/images/ui/home_*.jpg`: open menu book and tabletop | [Home menu artwork](design/home-menu-art.html), rendered by `tools/make_art.py` |
+| `roku/images/ui/recipe_*.jpg` and `cook_*.jpg`: textures, filigree, crest, leafy vine and parchment | `tools/make_art.py` (SVG), rasterised by `tools/render.swift` (WebKit) |
 | `roku/images/ui/icon_*.png`, `check_*.png`, `ring*.png`, `chev_*.png`, `dot_*.png` | `tools/make_art.py` |
-| `roku/images/ui/focus.9.png`, `parchment.9.png` (and their `images/web/` twins), `fade_r.png` (Home row fade) | drawn pixel-by-pixel in pure Python in `tools/make_art.py` |
+| `roku/images/ui/focus.9.png` and `parchment.9.png` (and their `images/web/` twins) | drawn pixel-by-pixel in pure Python in `tools/make_art.py` |
 | `roku/images/dishes/<recipe-id>.jpg`: recipe photos | ComfyUI with [Stability AI SDXL 1.0 Base](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0). Prompts, seeds and settings are in [recipe-photos.json](design/recipe-photos.json). |
 | `roku/images/dishes/recipe-card.jpg`: fallback illustration | `tools/make_art.py` |
 | `roku/images/garnish/*.png`: lemon, berries, chili, herbs, apple, wheat, spice, scallion, lime, olive, mango, peanut, cucumber, mint, pepper, tofu, bonnet (Scotch bonnet), tomato, butter | `tools/make_art.py` (`garnish_svg`) |

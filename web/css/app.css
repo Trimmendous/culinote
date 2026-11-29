@@ -3,6 +3,7 @@
 @font-face { font-family: "HT Script"; src: url("../assets/fonts/PinyonScript-Regular.ttf"); }
 @font-face { font-family: "HT Serif"; src: url("../assets/fonts/CrimsonText-Regular.ttf"); }
 @font-face { font-family: "HT SerifBold"; src: url("../assets/fonts/CrimsonText-Bold.ttf"); }
+@font-face { font-family: "Culinote Masthead"; src: url("../assets/fonts/GreatVibes-Regular.ttf"); }
 @font-face { font-family: "HT Hand"; src: url("../assets/fonts/Kalam-Regular.ttf"); }
 
 html, body { margin: 0; height: 100%; background: #0b0705; font-family: "HT Serif", Georgia, serif; }
@@ -23,6 +24,19 @@ body { display: flex; flex-direction: column; overflow: hidden; }
 .action-hit { background: transparent; border: 0; border-radius: 8px; padding: 0; }
 .action-hit:hover { background: #b8862e24; }
 .action-hit:focus-visible { outline: 3px solid #d6a44d; outline-offset: 4px; }
+.book-action { border-radius: 3px; }
+.book-action:not(:disabled):hover,
+.book-action:focus-visible {
+  background: #aa6b332c;
+  box-shadow: inset 0 0 0 2px #9d6331;
+}
+.book-action-dark:not(:disabled):hover,
+.book-action-dark:focus-visible {
+  background: #edb76138;
+  box-shadow: inset 0 0 0 2px #e5bd85;
+}
+.book-action:disabled { cursor: default; }
+.book-action:disabled:hover { background: transparent; }
 .timer-announcement { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
 .home-filter-hit, .menu-back-hit { background: transparent; border: 0; border-radius: 8px; padding: 0; }
 .home-filter-hit:focus-visible, .menu-back-hit:focus-visible { outline: 3px solid #d6a44d; outline-offset: 4px; }
@@ -48,7 +62,7 @@ body { display: flex; flex-direction: column; overflow: hidden; }
 #exit { position: absolute; inset: 0; background: rgba(10,6,4,.92); color: #f2d592; display: flex;
   flex-direction: column; align-items: center; justify-content: center; font-size: 22px; z-index: 5; }
 #exit[hidden] { display: none; }
-#exit h1 { font-family: "HT Script"; font-weight: normal; font-size: 72px; margin: 0 0 12px; }
+#exit h1 { font-family: "Culinote Masthead"; font-weight: normal; font-size: 72px; margin: 0 0 12px; }
 
 /* Browser frame and on-screen controls */
 #preview-controls {

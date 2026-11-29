@@ -1,157 +1,261 @@
-' Home.brs: category filter and recipe card rows.
-' Mirrors web/js/home.js.
+' Restaurant-menu Home. Mirrors web/js/home.js.
 
 sub homeBuild()
     hl = m.L.home
     cc = m.L.colors
+    accent = "0x732E29FF"
     m.homeG = mkGroup(m.root, 0, 0)
     m.homeG.visible = false
     m.homeBg = mkPoster(m.homeG, hl.bg, 0, 0, 1920, 1080)
-    mkLabel(m.homeG, "Culinote", "script", hl.title.size, cc.gold, hl.title.x, hl.title.y, hl.title.w, "center", 0)
-    mkLabel(m.homeG, "A COLLECTION OF FAMILY RECIPES, KITCHEN FAVORITES, AND NEW TRADITIONS.", "serif", hl.tagline.size, cc.goldLight, hl.tagline.x, hl.tagline.y, hl.tagline.w, "center", 0)
     f = hl.filter
-    filterGroup = mkGroup(m.homeG, f.x, f.y)
-    m.homeFilterFocus = mkPoster(filterGroup, "images/ui/focus.9.png", -14, -14, f.w + 28, f.h + 28)
-    mkPoster(filterGroup, "images/ui/parchment.9.png", 0, 0, f.w, f.h)
-    m.homeFilterTint = mkRect(filterGroup, "0xEAB95466", 5, 5, f.w - 10, f.h - 10)
-    m.homeFilterLabel = mkLabel(filterGroup, "", "serifBold", f.size, cc.ink, 12, 10, f.w - 24, "center", 0)
+    filter = mkGroup(m.homeG, f.x, f.y)
+    m.homeFilterFocus = mkRect(filter, "0xC6A27377", -2, -2, f.w + 4, f.h + 4)
+    m.homeFilterBody = mkRect(filter, "0x37231BFF", 0, 0, f.w, f.h)
+    m.homeFilterLabel = mkLabel(filter, "", "serifBold", 25, cc.goldLight, 0, 6, f.w, "center", 0)
+    m.homeFilterNote = mkLabel(m.homeG, "", "serif", 23, "0xE1C79FFF", f.x + f.w + 22, f.y + 8, 720, "left", 0)
     v = hl.version
-    m.homeVersion = mkLabel(m.homeG, "v" + m.D.app.version + "  ·  * Options", "serif", v.size, cc.goldLight, v.x, v.y, v.w, "right", 0)
-    m.homeRows = mkGroup(m.homeG, hl.rows.x, hl.rows.y)
-    ' Clip the rows at the right title-safe edge, so the card after the last visible one peeks in under a fade.
-    m.homeClipR = m.L.screen.safe[2] - hl.rows.x
-    m.homeRows.clippingRect = [-48, -60, m.homeClipR + 48, hl.rows.h + 100]
-    m.homeUp = mkPoster(m.homeG, "images/ui/chev_up.png", 1770, hl.rows.y + 18, 30, 20)
-    m.homeDown = mkPoster(m.homeG, "images/ui/chev_down.png", 1770, hl.rows.y + hl.rows.h - 24, 30, 20)
-    m.homeMore = mkLabel(m.homeG, "", "serif", hl.card.metaSize, cc.goldLight, 1424, hl.rows.y + 14, 330, "right", 0)
-    fn = hl.filterNote
-    m.homeFilterCategory = mkLabel(m.homeG, "", "serifBold", fn.size, cc.goldLight, fn.x, fn.y, fn.w, "left", 0)
-    m.homeFilterNote = mkLabel(m.homeG, "", "serif", fn.size, cc.goldLight, fn.x, fn.y + 30, fn.w, "left", 2)
-    m.homeEmpty = mkLabel(m.homeG, "No recipes match these filters.", "serif", 34, cc.goldLight, hl.rows.x, hl.rows.y + 26, 950, "left", 0)
+    m.homeVersion = mkLabel(m.homeG, "v" + m.D.app.version + "  ·  * Options", "serif", v.size, "0xE9D4B0FF", v.x, v.y, v.w, "right", 0)
 
-    m.homeCategories = []
-    for each c in m.D.categories
-        row = { title: c, items: [] }
-        for i = 0 to m.D.recipes.Count() - 1
-            if m.D.recipes[i].category = c then row.items.Push(i)
-        end for
-        m.homeCategories.Push(row)
+    mkLabel(m.homeG, "Culinote", "masthead", 109, accent, 206, 170, 698, "center", 0)
+    mkLabel(m.homeG, "Recipe Menu", "serif", 29, accent, 206, 274, 698, "center", 0)
+    m.homeFeature = mkGroup(m.homeG, 0, 0)
+    photo = hl.photo
+    mkRect(m.homeFeature, "0xB18B5EFF", photo.x, photo.y, photo.w, photo.h)
+    mkRect(m.homeFeature, "0xF7EBD5FF", photo.x + 1, photo.y + 1, photo.w - 2, photo.h - 2)
+    m.homePhoto = mkThumb(m.homeFeature, "", photo.x + 8, photo.y + 8, photo.w - 16, photo.h - 16)
+    m.homeTitle = mkLabel(m.homeFeature, "", "serifBold", 46, accent, photo.x, 714, photo.w, "center", 0)
+    m.homeDescription = mkLabel(m.homeFeature, "", "serif", 27, cc.inkSoft, photo.x + 12, 772, photo.w - 24, "center", 2)
+    mkLabel(m.homeFeature, "Open recipe ›", "serif", 25, accent, 477, 854, 154, "center", 0)
+    mkRect(m.homeFeature, "0xBC9864FF", 488, 890, 132, 1)
+
+    m.homeSectionTitle = mkLabel(m.homeG, "", "serif", 76, accent, 1025, 189, 645, "left", 0)
+    m.homeTotalLabel = mkLabel(m.homeG, "TOTAL TIME", "serif", 18, cc.inkSoft, 1562, 242, 154, "right", 0)
+    mkRect(m.homeG, "0xC6A773FF", 1025, 290, 691, 1)
+    mkRect(m.homeG, "0xC6A773FF", 1025, 295, 691, 1)
+    m.homeEmpty = mkLabel(m.homeG, "No recipes match these exclusions.", "serif", 30, cc.inkSoft, 1025, 331, 690, "left", 2)
+    list = hl.list
+    m.homeItems = []
+    for i = 0 to hl.pageSize - 1
+        g = mkGroup(m.homeG, list.x, list.y + i * list.rowH)
+        hi = mkRect(g, "0xB3793C23", 0, 0, list.w, list.rowH - 1)
+        edge = mkRect(g, accent, 0, 0, 3, list.rowH - 1)
+        item = {group: g, hi: hi, edge: edge,
+            photo: mkThumb(g, "", 10, 15, list.thumbW, list.thumbH),
+            title: mkLabel(g, "", "serifBold", 32, cc.ink, 125, 9, list.w - 234, "left", 0),
+            desc: mkLabel(g, "", "serif", 23, cc.inkSoft, 125, 53, list.w - 234, "left", 2),
+            time: mkLabel(g, "", "serif", 23, accent, list.w - 105, 14, 93, "right", 2)}
+        mkRect(g, "0xB9956466", 0, list.rowH - 1, list.w, 1)
+        m.homeItems.Push(item)
     end for
-    m.homeAvoid = loadIngredientExclusions()
-    homeApplyFilter("")
-end sub
 
-sub homeApplyFilter(category as string)
-    m.homeCategory = category
-    m.rows = []
-    m.homeMatches = []
-    for each row in m.homeCategories
-        if category = "" or row.title = category
-            items = []
-            for each idx in row.items
-                matched = false
-                recipe = recipeAt(idx)
-                for each ingredient in recipe.ingredientFilters
-                    if m.homeAvoid.DoesExist(ingredient)
-                        matched = true
-                        exit for
-                    end if
-                end for
-                if not matched
-                    items.Push(idx)
-                    m.homeMatches.Push(idx)
-                end if
-            end for
-            if items.Count() > 0 then m.rows.Push({ title: row.title, items: items })
+    mkRect(m.homeG, "0xC6A773FF", 1025, 833, 691, 1)
+    m.homePrevious = mkLabel(m.homeG, "‹ Previous", "serif", 24, accent, 1025, 849, 105, "left", 0)
+    m.homePageNumber = mkLabel(m.homeG, "", "serif", 24, cc.inkSoft, 1211, 849, 320, "center", 0)
+    m.homeNext = mkLabel(m.homeG, "Next ›", "serif", 24, accent, 1649, 849, 67, "right", 0)
+    m.homeTabs = mkGroup(m.homeG, hl.tabs.x, hl.tabs.y)
+
+    byTitle = {}
+    for each category in m.D.categories
+        byTitle[category] = {title: category, items: []}
+    end for
+    for i = 0 to m.D.recipes.Count() - 1
+        byTitle[m.D.recipes[i].category].items.Push(i)
+    end for
+    m.homeCategories = []
+    for each category in hl.sectionOrder
+        if byTitle.DoesExist(category)
+            m.homeCategories.Push(byTitle[category])
+            byTitle.Delete(category)
         end if
     end for
-    m.hs = { row: 0, top: 0, cols: [], lefts: [], filter: m.menuOpen = true or m.rows.Count() = 0 }
-    for each r in m.rows
-        m.hs.cols.Push(0)
-        m.hs.lefts.Push(0)
+    for each category in m.D.categories
+        if byTitle.DoesExist(category) then m.homeCategories.Push(byTitle[category])
     end for
+    m.homeAvoid = loadIngredientExclusions()
+    homeApplyFilter()
+end sub
+
+sub homeApplyFilter()
+    oldPage = 0
+    oldRow = invalid
+    oldRecipe = -1
+    if m.hs <> invalid
+        oldPage = m.hs.row
+        if oldPage < m.rows.Count() then oldRow = m.rows[oldPage]
+        if oldRow <> invalid then oldRecipe = oldRow.items[m.hs.cols[oldPage]]
+    end if
+    m.rows = []
+    m.homeSections = []
+    m.homeMatches = []
+    capacity = m.L.home.pageSize
+    for each category in m.homeCategories
+        items = []
+        for each index in category.items
+            excluded = false
+            recipe = recipeAt(index)
+            for each ingredient in recipe.ingredientFilters
+                if m.homeAvoid.DoesExist(ingredient)
+                    excluded = true
+                    exit for
+                end if
+            end for
+            if not excluded
+                items.Push(index)
+                m.homeMatches.Push(index)
+            end if
+        end for
+        if items.Count() > 0
+            count = Int((items.Count() + capacity - 1) / capacity)
+            sectionIndex = m.homeSections.Count()
+            m.homeSections.Push({title: category.title, first: m.rows.Count(), count: count})
+            for offset = 0 to items.Count() - 1 step capacity
+                page = []
+                for i = offset to offset + capacity - 1
+                    if i >= items.Count() then exit for
+                    page.Push(items[i])
+                end for
+                m.rows.Push({title: category.title, section: sectionIndex, number: Int(offset / capacity) + 1, items: page})
+            end for
+        end if
+    end for
+    m.hs = {row: oldPage, cols: [], zone: "items", tabIndex: 0}
+    if m.hs.row >= m.rows.Count() then m.hs.row = m.rows.Count() - 1
+    if m.hs.row < 0 then m.hs.row = 0
+    for each row in m.rows
+        m.hs.cols.Push(0)
+    end for
+    if oldRow <> invalid
+        for each section in m.homeSections
+            if section.title = oldRow.title
+                page = oldRow.number
+                if page > section.count then page = section.count
+                m.hs.row = section.first + page - 1
+                exit for
+            end if
+        end for
+        homeFocusRecipe(oldRecipe)
+    end if
+    if m.menuOpen = true or m.rows.Count() = 0 then m.hs.zone = "filter"
+    homeBuildTabs()
+    homeRender()
+end sub
+
+sub homeBuildTabs()
+    removeKids(m.homeTabs)
+    tabs = m.L.home.tabs
+    count = m.homeSections.Count()
+    m.homeTabNodes = []
+    if count = 0 then return
+    width = (tabs.w - (count - 1) * tabs.gap) / count
+    for i = 0 to count - 1
+        group = mkGroup(m.homeTabs, i * (width + tabs.gap), 0)
+        border = mkRect(group, "0xB7915B63", 0, 0, width, tabs.h)
+        fill = mkRect(group, "0x1A100AFF", 1, 1, width - 2, tabs.h - 2)
+        mkLabel(group, m.homeSections[i].title, "serif", tabs.size, "0xF2DFC1FF", 0, 9, width, "center", 0)
+        marker = mkRect(group, "0xBD8C57FF", 1, tabs.h - 4, width - 2, 3)
+        m.homeTabNodes.Push({border: border, fill: fill, marker: marker})
+    end for
+end sub
+
+sub homeRender()
+    hs = m.hs
+    row = invalid
+    if hs.row < m.rows.Count() then row = m.rows[hs.row]
+    cc = m.L.colors
     names = []
     for each name in m.D.ingredientFilters
         if m.homeAvoid.DoesExist(name) then names.Push(name)
     end for
-    active = category <> "" or names.Count() > 0
-    m.homeFilterTint.visible = active
-    m.homeFilterLabel.text = "Filter"
-    if active then m.homeFilterLabel.text = "Filter · Active"
-    categoryLabel = category
-    if categoryLabel = "" then categoryLabel = "All Categories"
-    m.homeFilterCategory.visible = active
-    m.homeFilterCategory.text = categoryLabel + " · " + m.homeMatches.Count().ToStr() + " recipes"
-    m.homeFilterNote.visible = names.Count() > 0
-    if names.Count() > 2
-        m.homeFilterNote.text = "Avoiding " + names[0] + " +" + (names.Count() - 1).ToStr() + " more"
-    else
-        m.homeFilterNote.text = "Avoiding " + names.Join(", ")
+    f = m.L.home.filter
+    filterWidth = f.w
+    if names.Count() > 0 then filterWidth = f.activeW
+    m.homeFilterFocus.width = filterWidth + 4
+    m.homeFilterBody.width = filterWidth
+    m.homeFilterLabel.width = filterWidth
+    m.homeFilterNote.translation = [f.x + filterWidth + 22, f.y + 8]
+    m.homeFilterFocus.visible = hs.zone = "filter" and not m.timerBadgeFocused
+    m.homeFilterLabel.text = "Filter recipes"
+    m.homeFilterNote.text = ""
+    if names.Count() > 0
+        m.homeFilterLabel.text = "Filter recipes · Active"
+        if names.Count() > 2
+            m.homeFilterNote.text = "Avoiding " + names[0] + ", " + names[1] + " +" + (names.Count() - 2).ToStr() + " more"
+        else
+            m.homeFilterNote.text = "Avoiding " + names.Join(", ")
+        end if
     end if
-    m.homeEmpty.visible = m.rows.Count() = 0
-    homeRender()
+    m.homeFeature.visible = row <> invalid
+    m.homeTotalLabel.visible = row <> invalid
+    m.homeEmpty.visible = row = invalid
+    m.homeSectionTitle.text = "Recipes"
+    m.homePrevious.color = "0x947752FF"
+    m.homeNext.color = "0x947752FF"
+    if hs.row > 0 then m.homePrevious.color = "0x732E29FF"
+    if hs.row < m.rows.Count() - 1 then m.homeNext.color = "0x732E29FF"
+    m.homePageNumber.text = ""
+    itemCount = 0
+    if row <> invalid
+        itemCount = row.items.Count()
+        m.homeSectionTitle.text = row.title
+        section = m.homeSections[row.section]
+        if section.count > 1
+            m.homePageNumber.text = "Section page " + row.number.ToStr() + " of " + section.count.ToStr()
+        else
+            m.homePageNumber.text = (hs.row + 1).ToStr() + " / " + m.rows.Count().ToStr()
+        end if
+    end if
+    for i = 0 to m.homeItems.Count() - 1
+        item = m.homeItems[i]
+        item.group.visible = i < itemCount
+        if item.group.visible
+            recipe = recipeAt(row.items[i])
+            focused = hs.zone = "items" and not m.timerBadgeFocused and hs.cols[hs.row] = i
+            item.hi.visible = focused
+            item.edge.visible = focused
+            item.photo.uri = "pkg:/" + recipe.thumb
+            item.title.text = recipe.title
+            item.title.color = cc.ink
+            if focused then item.title.color = "0x732E29FF"
+            size = 32
+            if Len(recipe.title) > 29 then size = 29
+            item.title.font = uiFont("serifBold", size)
+            item.desc.text = recipe.description
+            item.time.text = recipe.totalText
+        end if
+    end for
+    for i = 0 to m.homeTabNodes.Count() - 1
+        tabNode = m.homeTabNodes[i]
+        active = row <> invalid and row.section = i
+        focused = hs.zone = "sections" and hs.tabIndex = i and not m.timerBadgeFocused
+        tabNode.marker.visible = active
+        tabNode.border.color = "0xB7915B63"
+        tabNode.fill.color = "0x1A100AFF"
+        if focused
+            tabNode.border.color = "0xECD2A6FF"
+            tabNode.fill.color = "0x774637FF"
+        else if active
+            tabNode.border.color = "0xD2A879FF"
+            tabNode.fill.color = "0x54261FFF"
+        end if
+    end for
+    if row <> invalid
+        recipe = recipeAt(row.items[hs.cols[hs.row]])
+        m.homePhoto.uri = "pkg:/" + recipe.image
+        m.homeTitle.text = recipe.title
+        size = 46
+        if Len(recipe.title) > 30 then size = 42
+        m.homeTitle.font = uiFont("serifBold", size)
+        m.homeDescription.text = recipe.description
+    end if
 end sub
 
 sub homeOpenFilter()
     if m.menuOpen then return
-    m.hs.filter = true
+    m.hs.zone = "filter"
     homeRender()
     menuShowFilter()
 end sub
 
-sub homeRender()
-    hl = m.L.home
-    cc = m.L.colors
-    hs = m.hs
-    vis = Int(hl.rows.h / hl.rows.rowH)
-    m.homeFilterFocus.visible = hs.filter and not m.timerBadgeFocused
-    if hs.row < hs.top then hs.top = hs.row
-    if hs.row >= hs.top + vis then hs.top = hs.row - vis + 1
-    removeKids(m.homeRows)
-    cw = hl.card.w
-    ch = hl.card.h
-    th = hl.card.thumbH
-    for r = hs.top to hs.top + vis - 1
-        if r >= m.rows.Count() then exit for
-        row = m.rows[r]
-        y = (r - hs.top) * hl.rows.rowH
-        mkLabel(m.homeRows, row.title, "script", hl.rows.labelSize, cc.gold, 0, y - 6, 1100, "left", 0)
-        col = hs.cols[r]
-        lft = hs.lefts[r]
-        if col < lft then lft = col
-        if col >= lft + hl.card.visible then lft = col - hl.card.visible + 1
-        hs.lefts[r] = lft
-        n = row.items.Count()
-        ' one card past the visible ones: it peeks in from the right edge (clipped) to show the row goes on
-        for c = lft to lft + hl.card.visible
-            if c >= n then exit for
-            rec = recipeAt(row.items[c])
-            g = mkGroup(m.homeRows, (c - lft) * (cw + hl.card.gap), y + hl.rows.labelH)
-            if not m.timerBadgeFocused and not hs.filter and r = hs.row and c = col
-                g.scaleRotateCenter = [cw / 2, ch / 2]
-                g.scale = [hl.card.focusScale, hl.card.focusScale]
-                mkPoster(g, "images/ui/focus.9.png", -22, -22, cw + 44, ch + 44)
-            end if
-            mkThumb(g, rec.thumb, 0, 0, cw, th)
-            mkPoster(g, "images/ui/parchment.9.png", -4, th - 8, cw + 8, ch - th + 12)
-            mkLabel(g, rec.title, "serifBold", hl.card.titleSize, cc.ink, 16, th + 4, cw - 32, "left", 2)
-            mkLabel(g, rec.cuisine + " · " + rec.totalText, "serif", hl.card.metaSize, cc.inkSoft, 16, th + 74, cw - 32, "left", 0)
-        end for
-        if lft + hl.card.visible < n
-            mkPoster(m.homeRows, hl.peek.fade, hl.card.visible * (cw + hl.card.gap) + hl.peek.fadeX, y + hl.rows.labelH - 8, hl.peek.fadeW, ch + 16)
-        end if
-        if r = hs.row and n > hl.card.visible
-            m.homeMore.translation = [1424, hl.rows.y + y + 14]
-            m.homeMore.text = (col + 1).ToStr() + " of " + n.ToStr()
-        end if
-    end for
-    m.homeMore.visible = false
-    if m.rows.Count() > 0 then m.homeMore.visible = m.rows[hs.row].items.Count() > hl.card.visible
-    m.homeUp.visible = hs.top > 0
-    m.homeDown.visible = hs.top + vis < m.rows.Count()
-end sub
-
-' Put focus on the recipe's card when returning to Home.
 sub homeFocusRecipe(rpos as integer)
     for r = 0 to m.rows.Count() - 1
         items = m.rows[r].items
@@ -159,7 +263,7 @@ sub homeFocusRecipe(rpos as integer)
             if items[c] = rpos
                 m.hs.row = r
                 m.hs.cols[r] = c
-                m.hs.filter = false
+                m.hs.zone = "items"
                 return
             end if
         end for
@@ -168,55 +272,88 @@ end sub
 
 function homeAdjacentRecipe(rpos as integer, direction as integer) as integer
     items = m.homeMatches
-    count = items.Count()
-    if count = 0 then return rpos
-    for c = 0 to count - 1
-        if items[c] = rpos then return items[(c + direction + count) mod count]
+    n = items.Count()
+    if n = 0 then return rpos
+    for i = 0 to n - 1
+        if items[i] = rpos then return items[(i + direction + n) mod n]
     end for
     return items[0]
 end function
 
+sub homeTurnPage(offset as integer)
+    nextPage = m.hs.row + offset
+    if m.menuOpen or nextPage < 0 or nextPage >= m.rows.Count() then return
+    m.hs.row = nextPage
+    m.hs.zone = "items"
+    homeRender()
+end sub
+
+sub homeJumpSection(index as integer)
+    if m.menuOpen then return
+    m.hs.row = m.homeSections[index].first
+    m.hs.zone = "items"
+    homeRender()
+end sub
+
+sub homeActivate(cook as boolean)
+    if m.menuOpen or m.hs.row >= m.rows.Count() then return
+    row = m.rows[m.hs.row]
+    recipeOpen(row.items[m.hs.cols[m.hs.row]])
+    if cook then cookOpen(0)
+end sub
+
 function homeKey(key as string) as boolean
     hs = m.hs
-    n = 0
-    if m.rows.Count() > 0 then n = m.rows[hs.row].items.Count()
-    if m.timerBadge.visible
-        if (hs.filter and (key = "up" or key = "right")) or (key = "right" and n > 0 and hs.cols[hs.row] = n - 1)
-            cookBadgeFocus(true)
-            return true
-        end if
+    if m.timerBadge.visible and hs.zone = "filter" and (key = "up" or key = "right")
+        cookBadgeFocus(true)
+        return true
     end if
-    if key = "up"
-        if hs.filter then return true
-        if hs.row > 0
-            hs.row = hs.row - 1
+    if key = "back"
+        m.top.exitApp = true
+        return true
+    end if
+    if hs.zone = "filter"
+        if key = "OK"
+            homeOpenFilter()
+        else if key = "down" and m.rows.Count() > 0
+            hs.zone = "items"
         else
-            hs.filter = true
+            return key = "up" or key = "down" or key = "left" or key = "right" or key = "play" or key = "rewind" or key = "fastforward"
+        end if
+    else if hs.zone = "sections"
+        if key = "OK"
+            homeJumpSection(hs.tabIndex)
+        else if key = "up"
+            hs.zone = "items"
+        else if key = "left" or key = "rewind"
+            if hs.tabIndex > 0 then hs.tabIndex = hs.tabIndex - 1
+        else if key = "right" or key = "fastforward"
+            if hs.tabIndex < m.homeSections.Count() - 1 then hs.tabIndex = hs.tabIndex + 1
+        else
+            return key = "down" or key = "play"
+        end if
+    else if key = "OK" or key = "play"
+        homeActivate(key = "play")
+        return true
+    else if key = "up"
+        if hs.cols[hs.row] > 0
+            hs.cols[hs.row] = hs.cols[hs.row] - 1
+        else
+            hs.zone = "filter"
         end if
     else if key = "down"
-        if hs.filter and n > 0
-            hs.filter = false
-        else if hs.row < m.rows.Count() - 1
-            hs.row = hs.row + 1
+        row = m.rows[hs.row]
+        if hs.cols[hs.row] < row.items.Count() - 1
+            hs.cols[hs.row] = hs.cols[hs.row] + 1
+        else
+            hs.zone = "sections"
+            hs.tabIndex = row.section
         end if
-    else if hs.filter and key = "OK"
-        homeOpenFilter()
-        return true
-    else if hs.filter and (key = "left" or key = "right" or key = "play" or key = "rewind" or key = "fastforward")
-        return true
     else if key = "left" or key = "rewind"
-        if hs.cols[hs.row] > 0 then hs.cols[hs.row] = hs.cols[hs.row] - 1
+        homeTurnPage(-1)
+        return true
     else if key = "right" or key = "fastforward"
-        if hs.cols[hs.row] < n - 1 then hs.cols[hs.row] = hs.cols[hs.row] + 1
-    else if key = "OK"
-        recipeOpen(m.rows[hs.row].items[hs.cols[hs.row]])
-        return true
-    else if key = "play"
-        recipeOpen(m.rows[hs.row].items[hs.cols[hs.row]])
-        cookOpen(0)
-        return true
-    else if key = "back"
-        m.top.exitApp = true
+        homeTurnPage(1)
         return true
     else
         return false

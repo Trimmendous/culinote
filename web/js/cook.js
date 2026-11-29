@@ -65,8 +65,7 @@ function cookBadgeRender() {
   m.timerBadgeRing.visible = m.timerBadgeFocused && !m.menuOpen;
   m.rFocus.visible = !m.timerBadgeFocused;
   m.rHi.visible = !m.timerBadgeFocused;
-  var v = m.L.home.version;
-  m.homeVersion.translation = [v.x, m.screen === 'home' && m.timerBadge.visible ? badge.home[1] + badge.h + 4 : v.y];
+  m.homeOptions.visible = !(m.screen === 'home' && m.timerBadge.visible);
   if (!m.timerBadge.visible) return;
   m.timerBadge.translation = m.screen === 'recipe' ? badge.recipe : badge.home;
   var selectable = cookBadgeCanSelect();

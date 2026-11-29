@@ -262,10 +262,9 @@ def ui_jobs(night=False):
         + crest(W / 2) + vine(1858, tc["y"] + tc["h"] - 40, R["stepFooter"]["y"] - 16)
     jobs.append((f"ui/recipe_{suffix}.jpg", svg(W, H, body, d), W, H, 66))
 
-    d, b = background(W, H, 5, night)
-    T = L["home"]["title"]
-    body = b + frame(W, H) + crest(W / 2) + ornament_rule(560, 1360, L["home"]["tagline"]["y"] + 50)
-    jobs.append((f"ui/home_{suffix}.jpg", svg(W, H, body, d), W, H, 72))
+    with open(os.path.join(ROOT, "design", "home-menu-art.html"), encoding="utf-8") as f:
+        menu_art = f.read().replace("@THEME@", "menu-midnight" if night else "")
+    jobs.append((f"ui/home_{suffix}.jpg", menu_art, W, H, 76))
 
     d, b = background(W, H, 9, night)
     s = L["cook"]["sheet"]
@@ -1662,19 +1661,6 @@ def parch_px(x, y, S=120, m=6):
     return c + [int(a * 255)]
 
 
-def fade_job():
-    """Home: soft fade over the peeking off-screen card, so the row reads as 'more this way'."""
-    # drawn at its exact on-screen size (Posters default to scaleToFit, which would letterbox a stretched strip)
-    w, h = L["home"]["peek"]["fadeW"], L["home"]["card"]["h"] + 16
-    r, g, b = 0x14, 0x0d, 0x09
-    px = []
-    for y in range(h):
-        for x in range(w):
-            t = x / (w - 1)
-            px += [r, g, b, int(255 * min(1.0, .25 + .72 * t ** .8))]
-    write_png(os.path.join(IMG, "ui", "fade_r.png"), w, h, px)
-
-
 def ninepatch_jobs():
     os.makedirs(os.path.join(IMG, "ui"), exist_ok=True)
     ninepatch("focus", 72, 24, focus_px)
@@ -1745,9 +1731,6 @@ def main():
     if want("channel"):
         jobs += channel_jobs()
     run(jobs, force)
-    if want("ui") and (force or not os.path.exists(os.path.join(IMG, "ui", "fade_r.png"))):
-        fade_job()
-        print("  art ui/fade_r.png")
     if want("ninepatch") and (force or not os.path.exists(os.path.join(IMG, "ui", "focus.9.png"))):
         ninepatch_jobs()
         print("  art ui/focus.9.png, ui/parchment.9.png")

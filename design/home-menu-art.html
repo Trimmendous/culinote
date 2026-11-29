@@ -1,0 +1,115 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; }
+.restaurant-shell {
+  --table: #251712;
+  --table-shadow: #100a08;
+  --cover: #54261f;
+  --cover-edge: #341814;
+  --paper: #f4e8cf;
+  --paper-edge: #e6d1ac;
+  --ink: #35251c;
+  --quiet: #665041;
+  --accent: #732e29;
+  --rule: #c6a773;
+  --text-on-table: #ead6b6;
+  position: absolute;
+  inset: 0;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 49% 26%, #8d5b353d, transparent 68%),
+    repeating-linear-gradient(97deg, #fff0d304 0 1px, transparent 1px 7px),
+    linear-gradient(148deg, var(--table), var(--table-shadow));
+  font-family: "HT Serif", Georgia, serif;
+}
+
+.restaurant-shell.menu-midnight {
+  --table: #171f23;
+  --table-shadow: #090e12;
+  --cover: #263640;
+  --cover-edge: #15212a;
+  --paper: #eee1c8;
+  --paper-edge: #dccaad;
+  --accent: #304b56;
+}
+
+.menu-book {
+  position: absolute;
+  box-sizing: border-box;
+  top: 139px;
+  left: 132px;
+  width: 1656px;
+  height: 790px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 12px 14px 15px;
+  border-radius: 12px 12px 15px 15px;
+  border: 1px solid #976845;
+  background: linear-gradient(90deg, var(--cover), var(--cover-edge) 49.4%, var(--cover) 50.1%, var(--cover-edge));
+  box-shadow: 0 34px 65px #070301a6, 0 9px 13px #070301a8, inset 0 0 0 3px #ffffff08;
+}
+
+.menu-page {
+  position: relative;
+  min-width: 0;
+  box-sizing: border-box;
+  background-color: var(--paper);
+  background-image: radial-gradient(ellipse at 26% 15%, #fff5dfc0, transparent 67%), repeating-linear-gradient(12deg, transparent 0 4px, #8a5f3310 6px, transparent 7px);
+  box-shadow: 0 8px 0 -2px #ccb48e, 0 10px 0 -3px #ead6b2, 0 12px 0 -4px #a28560;
+}
+
+.menu-page::before {
+  content: "";
+  position: absolute;
+  inset: 16px 20px;
+  border: 1px solid #b89562a6;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.feature-page {
+  border-radius: 4px 20px 12px 4px;
+  box-shadow: 0 8px 0 -2px #ccb48e, 0 10px 0 -3px #ead6b2, 0 12px 0 -4px #a28560,
+    inset -35px 0 32px -25px #7c522f61, inset 9px 0 14px #c6a77a47;
+}
+.listing-page {
+  border-radius: 20px 4px 4px 12px;
+  background-image: radial-gradient(ellipse at 70% 17%, #fff4ddc9, transparent 72%), repeating-linear-gradient(12deg, transparent 0 4px, #8a5f330e 6px, transparent 7px);
+  box-shadow: 0 8px 0 -2px #ccb48e, 0 10px 0 -3px #ead6b2, 0 12px 0 -4px #a28560,
+    inset 35px 0 32px -25px #7c522f61, inset -9px 0 14px #c6a77a47;
+}
+
+.book-ornament {
+  position: absolute;
+  top: 169px;
+  left: 50%;
+  width: 152px;
+  height: 10px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  color: #a57a45;
+}
+.book-ornament::before,
+.book-ornament::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid currentColor;
+}
+.book-ornament span {
+  width: 8px;
+  height: 8px;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+
+</style></head>
+<body>
+<div class="restaurant-shell @THEME@">
+  <div class="menu-book">
+    <div class="menu-page feature-page"><div class="book-ornament"><span></span></div></div>
+    <div class="menu-page listing-page"></div>
+  </div>
+</div>
+</body></html>

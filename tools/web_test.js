@@ -20,7 +20,7 @@ function El(tag) {
 El.prototype.appendChild = function (c) { c.parentNode = this; this.children.push(c); return c; };
 El.prototype.remove = function () { if (this.parentNode) { const k = this.parentNode.children; k.splice(k.indexOf(this), 1); this.parentNode = null; } };
 El.prototype.addEventListener = function (t, fn) { (this.listeners[t] = this.listeners[t] || []).push(fn); };
-El.prototype.setAttribute = function () {}; El.prototype.getAttribute = function () { return null; };
+El.prototype.removeAttribute = function () {}; El.prototype.setAttribute = function () {}; El.prototype.getAttribute = function () { return null; };
 Object.defineProperty(El.prototype, 'offsetHeight', {
   get() { // estimate wrapped text height like the Roku fallback does
     const size = parseFloat(this.style.fontSize) || 0;
@@ -108,12 +108,17 @@ function focusVisible(label) {
     ok(!m.rec.ingredients[vis[vis.length - 1]].header, label + ': group heading orphaned at the bottom');
   } else if (m.screen === 'home') {
     const hs = m.hs;
-    if (hs.filter) {
+    if (hs.zone === 'filter') {
       ok(m.homeFilterFocus.visible, label + ': filter focus is visible');
       return;
     }
-    ok(hs.row >= hs.top && hs.row < hs.top + 2, label + ': focused row not visible');
-    ok(hs.cols[hs.row] < m.rows[hs.row].items.length, label + ': focused column past row end');
+    ok(hs.row >= 0 && hs.row < m.rows.length, label + ': current spread is in range');
+    if (hs.zone === 'sections') {
+      ok(hs.tabIndex >= 0 && hs.tabIndex < m.homeSections.length, label + ': focused section is in range');
+    } else {
+      ok(m.homeItems[hs.cols[hs.row]].group.visible && m.homeItems[hs.cols[hs.row]].hi.visible,
+        label + ': focused dish is visible');
+    }
   } else if (m.screen === 'cook') {
     ok(m.cs.sIdx >= 0 && m.cs.sIdx < m.rec.steps.length, label + ': cook step out of range');
   }
@@ -123,35 +128,26 @@ function focusVisible(label) {
 let m = M();
 const n = m.D.recipes.length;
 ok(m.screen === 'home', 'starts on Home');
-ok(JSON.stringify(m.rows.map((row) => row.title)) === JSON.stringify(m.D.categories), 'Home has one row per category');
+const homeWordmark = m.homeG.kids.find(node => node.text === 'Culinote');
+const recipeWordmark = m.recG.kids.find(node => node.text === 'Culinote');
+ok(homeWordmark && recipeWordmark && homeWordmark.el.style.fontFamily === '"Culinote Masthead"' &&
+  homeWordmark.el.style.fontFamily === recipeWordmark.el.style.fontFamily,
+  'Home and recipe pages share the Culinote wordmark');
+ok(m.rows[0].title === 'Breakfast' && m.homeMatches.length === n, 'Home opens the Breakfast spread with the full catalog');
 press('up');
-ok(M().hs.filter && M().homeFilterFocus.visible, 'Up from the first row focuses Filter');
+ok(M().hs.zone === 'filter' && M().homeFilterFocus.visible, 'Up from the first dish focuses Filter');
 press('OK');
-ok(M().mTitle.text === 'Filter Recipes' && M().mstack[0].items[0].label === 'All Categories', 'Filter opens from the remote');
+ok(M().mTitle.text === 'Ingredients to Avoid' && M().mstack[0].items[0].label === 'Clear Exclusions' &&
+  M().mstack[0].items.every(item => item.act === 'avoidClear' || item.act === 'avoidToggle'),
+  'Filter opens the ingredient picker directly');
 press('up', 'up');
 ok(M().mstack[0].sel === -1 && M().mBackFocus.visible && !M().mFocus.visible, 'Up selects the visible Back button');
 press('OK');
-ok(!M().menuOpen && M().screen === 'home', 'selecting visible Back closes the filter menu');
-press('OK', 'up', 'down');
-ok(M().mstack[0].sel === 0 && !M().mBackFocus.visible, 'Down from Back returns to the first filter choice');
-press('fastforward');
-ok(M().mstack[0].items[M().mstack[0].sel].label === 'Drinks', 'Drinks is available in the category filter');
-press('OK');
-ok(M().rows.length === 1 && M().rows[0].title === 'Drinks' && M().rows[0].items.length === 3,
-  'Drinks filter shows exactly the three lemonade recipes');
-ok(M().rows[0].items.every((index) => {
+ok(!M().menuOpen && M().screen === 'home' && M().hs.zone === 'filter', 'Back closes the picker and restores Filter focus');
+ok(M().homeMatches.filter(index => M().D.recipes[index].category === 'Drinks').every(index => {
   const drink = M().D.recipes[index];
-  return drink.serves === 8 && drink.steps.some((step) => step.text.includes('8 cups'));
+  return drink.serves === 8 && drink.steps.some(step => step.text.includes('8 cups'));
 }), 'all lemonade recipes give directions for a full eight-cup pitcher');
-press('OK', 'rewind');
-ok(M().screen === 'recipe' && M().rec.id === 'strawberry-lemonade', 'rewind wraps within the selected category');
-press('fastforward');
-ok(M().rec.id === 'bitters-heavy-lemonade', 'fast-forward wraps within the selected category');
-press('back', 'up', 'OK', 'back');
-ok(!M().menuOpen && M().homeCategory === 'Drinks' && M().hs.filter, 'Back closes Filter and keeps the selection');
-press('OK', 'rewind', 'OK');
-ok(M().rows.length === m.D.categories.length && !M().homeCategory && !M().hs.filter,
-  'All Categories restores the category rows and focuses a card');
 
 function selectMenuItem(label) {
   const level = M().mstack[M().mstack.length - 1];
@@ -161,58 +157,39 @@ function selectMenuItem(label) {
   for (let i = 0; i < Math.abs(distance); i++) press(distance < 0 ? 'up' : 'down');
   press('OK');
 }
-press('up', 'OK');
-selectMenuItem('Ingredients to Avoid');
+press('OK');
 ok(M().mTitle.text === 'Ingredients to Avoid' && M().mNote.text.includes('cross-contact'),
   'ingredient picker shows its scope for allergies');
-ok(!M().mstack[1].items.some(item => item.label === 'Apply Exclusions'), 'ingredient picker has no Apply button');
+ok(!M().mstack[0].items.some(item => item.label === 'Apply Exclusions'), 'ingredient picker has no Apply button');
 selectMenuItem('Milk & Dairy');
 ok(M().menuOpen && M().homeAvoid['Milk & Dairy'] && M().homeMatches.length < n,
   'selecting an exclusion filters immediately while the picker stays open');
 selectMenuItem('Eggs');
 press('back');
-ok(!M().menuOpen && M().homeAvoid['Milk & Dairy'] && M().homeAvoid.Eggs && M().homeFilterNote.visible,
+ok(!M().menuOpen && M().homeAvoid['Milk & Dairy'] && M().homeAvoid.Eggs && M().hs.zone === 'filter',
   'Back closes the picker with both exclusions still active');
-ok(M().homeFilterLabel.text === 'Filter · Active' && M().homeFilterTint.visible &&
+ok(M().homeFilterLabel.text === 'Filter recipes · Active' &&
   M().homeFilterNote.text === 'Avoiding Milk & Dairy, Eggs', 'Home visibly names the exclusions');
-ok(M().homeMatches.every((index) => M().D.recipes[index].ingredientFilters
-  .every((ingredient) => ingredient !== 'Milk & Dairy' && ingredient !== 'Eggs')),
-  'matching recipes are excluded');
+ok(M().homeMatches.every(index => M().D.recipes[index].ingredientFilters
+  .every(ingredient => ingredient !== 'Milk & Dairy' && ingredient !== 'Eggs')), 'matching recipes are excluded');
 ok(run('loadIngredientExclusions().Eggs'), 'exclusions are persisted');
 press('OK');
-selectMenuItem('Ingredients to Avoid (2)');
 selectMenuItem('Eggs');
 ok(!M().homeAvoid.Eggs && !run('loadIngredientExclusions().Eggs'), 'selecting a checked ingredient removes it immediately');
 selectMenuItem('Fish');
-ok(M().homeAvoid.Fish, 'fish can be excluded independently');
-ok(!M().homeMatches.some((index) => M().D.recipes[index].id === 'steak-seasoned-skillet-pork-chops'),
-  'the fish exclusion accounts for Worcestershire sauce');
-press('back', 'OK');
-selectMenuItem('Fish');
-ok(M().rows.length === 0 && M().homeEmpty.visible && M().hs.filter &&
-  M().homeFilterCategory.text === 'Fish · 0 recipes' && M().homeFilterNote.text.includes('Fish'),
-  'category and ingredient filters combine and are both visible when there are no matches');
-press('OK');
-selectMenuItem('All Categories');
-ok(!M().homeCategory && M().homeAvoid.Fish, 'clearing the category retains ingredient exclusions');
-press('up', 'OK');
-selectMenuItem('Ingredients to Avoid (2)');
+ok(M().homeAvoid.Fish && !M().homeSections.some(section => section.title === 'Fish') &&
+  !M().homeMatches.some(index => M().D.recipes[index].id === 'steak-seasoned-skillet-pork-chops'),
+  'excluding fish removes its empty section and accounts for Worcestershire sauce');
+run('m.D.ingredientFilters.forEach(name => m.homeAvoid[name] = true); homeApplyFilter()');
+ok(M().rows.length === 0 && M().homeEmpty.visible && M().hs.zone === 'filter' && !M().homeFeature.visible,
+  'no matches shows the empty spread and keeps Filter reachable');
 selectMenuItem('Clear Exclusions');
-ok(Object.keys(M().homeAvoid).length === 0 && M().homeMatches.length === n && !M().homeFilterTint.visible,
-  'Clear Exclusions restores the full catalog immediately and clears the active indicator');
+ok(Object.keys(M().homeAvoid).length === 0 && M().homeMatches.length === n && M().homeFilterNote.text === '',
+  'Clear Exclusions restores the full catalog');
 press('back', 'down');
 
-press('down');
-run('homeOpenFilter()');
-press('back', 'up');
-ok(M().hs.filter && M().hs.row === 1, 'Up stays on Filter when opened from a lower row');
-press('down', 'up');
+run('homeFocusRecipe(1); homeRender()');
 focusVisible('home start');
-
-press('right', 'right');
-ok(M().hs.cols[0] === 2, 'right moves along the row');
-press('left');
-ok(M().hs.cols[0] === 1, 'left moves back');
 press('OK');
 m = M();
 ok(m.screen === 'recipe' && m.rec === m.D.recipes[1], 'OK opens the focused recipe');
@@ -242,9 +219,11 @@ press('play', 'play');
 ok(M().screen === 'recipe', 'Play toggles cook mode off again');
 
 press('fastforward');
-ok(M().rec === M().D.recipes[2], 'FF goes to the next recipe');
+const cookbookOrder = M().homeMatches;
+const start = cookbookOrder.indexOf(1);
+ok(M().rec === M().D.recipes[cookbookOrder[(start + 1) % n]], 'FF goes to the next recipe in menu order');
 press('rewind', 'rewind', 'rewind');
-ok(M().rec === M().D.recipes[(1 + n - 2) % n], 'rewind wraps to previous recipes');
+ok(M().rec === M().D.recipes[cookbookOrder[(start + n - 2) % n]], 'rewind wraps to previous recipes in menu order');
 
 // grouped ingredients: headings are never focused
 const gi = M().D.recipes.findIndex((r) => r.ingredients.some((i) => i.header));
@@ -254,7 +233,9 @@ ok(!M().rec.ingredients[M().rs.ing].header, 'first focus skips a group heading')
 for (let i = 0; i < 30; i++) { press('down'); focusVisible('ing down ' + i); }
 for (let i = 0; i < 30; i++) { press('up'); focusVisible('ing up ' + i); }
 ok(M().rs.ingTop === 0, 'scrolling back up reveals the first heading');
-ok(M().rs.zone === 'servings', 'Up from the first ingredient reaches Serves');
+ok(M().rs.zone === 'back', 'Up from the first ingredient reaches Serves and then Back');
+press('down');
+ok(M().rs.zone === 'servings', 'Down from Back restores Serves focus');
 press('down');
 
 // options menu: update, theme, reset
@@ -331,9 +312,9 @@ run('m.serveCounts = Object.create(null)');
   const pork = M().D.recipes.findIndex((recipe) => recipe.id === 'steak-seasoned-skillet-pork-chops');
   run(`recipeOpen(${pork})`);
   const ri = 'm.rs.ing';
-  press('left', 'OK', 'up', 'up');
+  press('left', 'OK', 'up');
   ok(M().rs.zone === 'servings' && M().rServes === 4 && M().rServingsInput.readOnly && M().rServingsUp.disabled,
-    'highlighting Serves leaves it locked and Up does not change the count');
+    'highlighting Serves leaves the count locked until OK');
   press('OK');
   for (let i = 4; i < 8; i++) press('up');
   ok(M().rs.zone === 'servingsEdit' && M().rServingsInput.value === '8' && M().rServes === 4 &&
@@ -505,11 +486,11 @@ ok(M().D.recipes.every(recipe => recipe.servingVariants.every(v => /protein.*car
     'both nutrition estimates update without changing the serving count');
   ok(!run("isChecked(m.rec.id, 0)") && run("isChecked(m.rec.id, 1)"), 'only the swapped ingredient is unchecked');
   ok(run('loadRecipeSwaps()[m.rec.id]') === true, 'the substitution is saved');
-  run('m.homeAvoid.Pork = true; homeApplyFilter("Breakfast")');
+  run('m.homeAvoid.Pork = true; homeApplyFilter()');
   ok(M().homeMatches.includes(breakfast), 'the Pork exclusion keeps the turkey bacon version');
   press('OK');
   ok(!M().homeMatches.includes(breakfast) && M().rNutritionLabel.text === porkSummary, 'swapping back restores pork nutrition and exclusion');
-  run(`delete m.homeAvoid.Pork; homeApplyFilter(''); delete m.serveCounts[m.rec.id]; setChecked(m.rec.id, 1, false)`);
+  run(`delete m.homeAvoid.Pork; homeApplyFilter(); delete m.serveCounts[m.rec.id]; setChecked(m.rec.id, 1, false)`);
 }
 
 {
@@ -562,42 +543,36 @@ for (let r = 0; r < n; r++) {
   press('back');
   ok(M().screen === 'home', rec.id + ': back to Home');
 }
-// home grid navigation never loses focus
-for (const k of ['down', 'down', 'down', 'right', 'right', 'down', 'down', 'down', 'down', 'down', 'up', 'up', 'left', 'up', 'up', 'up', 'up', 'up', 'fastforward', 'rewind']) {
-  press(k); focusVisible('home ' + k);
-}
-// home rows: the next card peeks in under a fade, clipped at the title-safe edge; focused card is scaled
+// Page turns and section navigation with a catalog that needs several spreads per section.
 {
-  const L = M().L, hl = L.home;
-  const rowCards = (r) => M().homeRows.kids.filter((k) => k.type === 'Group' && k.translation[1] === (r - M().hs.top) * hl.rows.rowH + hl.rows.labelH);
-  const fades = () => M().homeRows.kids.filter((k) => k.type === 'Poster' && k.uri === 'pkg:/' + hl.peek.fade);
-  run('m.hs.row = 0; m.hs.top = 0; m.hs.cols[0] = 0; m.hs.lefts[0] = 0; homeRender()');
-  // Give the first category a longer row to exercise peeking even with a small catalog.
-  run('m.rows = m.homeCategories.slice(); m.rows[0] = { title: m.rows[0].title, items: [0, 1, 2, 3, 4, 5] }; m.hs.filter = false; homeRender()');
-  const clip = M().homeRows.clippingRect;
-  ok(hl.rows.x + clip[0] + clip[2] === L.screen.safe[2], 'home rows clip at the right title-safe edge');
-  ok(hl.rows.x + clip[0] >= 0 && hl.rows.y + clip[1] + clip[3] <= 1080, 'home clip stays on screen');
-  let cards = rowCards(0);
-  const pitch = hl.card.w + hl.card.gap;
-  ok(cards.length === hl.card.visible + 1, 'a long row renders one peeking card past the visible ones: ' + cards.length);
-  const px = cards[hl.card.visible].translation[0];
-  ok(px === hl.card.visible * pitch && px < M().homeClipR && px + hl.card.w > M().homeClipR, 'the peeking card straddles the clip edge');
-  ok(M().homeClipR - px >= 80, 'at least 80px of the peeking card shows: ' + (M().homeClipR - px));
-  ok(cards[hl.card.visible - 1].translation[0] + hl.card.w + 22 * hl.card.focusScale < px + hl.peek.fadeX, 'the fade never covers the last fully visible card (incl. focus glow)');
-  ok(fades().length >= 1, 'a fade sits over the peeking card');
-  ok(cards[0].scale[0] === hl.card.focusScale && cards[1].scale[0] === 1, 'only the focused card is scaled up');
-  ok(cards[0].scaleRotateCenter[0] === hl.card.w / 2, 'focus scale is centred on the card');
-  const n0 = M().rows[0].items.length;
-  run(`m.hs.cols[0] = ${n0 - 1}; homeRender()`);
-  cards = rowCards(0);
-  ok(cards.length === hl.card.visible && cards[hl.card.visible - 1].scale[0] === hl.card.focusScale, 'at the end of a row there is no peeking card and the last card has focus');
-  const shortRow = M().rows.findIndex((r) => r.items.length <= hl.card.visible);
-  run(`m.hs.cols[0] = 0; m.hs.row = ${shortRow}; homeRender()`);
-  ok(rowCards(shortRow).length === M().rows[shortRow].items.length, 'a short row renders exactly its cards');
-  const rowsShown = [M().hs.top, M().hs.top + 1].filter((r) => r < M().rows.length);
-  const longShown = rowsShown.filter((r) => M().rows[r].items.length - M().hs.lefts[r] > hl.card.visible).length;
-  ok(fades().length === longShown, 'one fade per row that continues off-screen');
-  run('homeApplyFilter("")');
+  const defaultSize = M().L.home.pageSize;
+  run('m.L.home.pageSize = 2; homeApplyFilter(); homeJumpSection(0)');
+  const breakfast = M().homeSections[0];
+  ok(breakfast.count === 2 && M().homeTabNodes.length === M().homeSections.length,
+    'four breakfasts use two spreads and one section tab');
+  ok(M().homePageNumber.text === 'Section page 1 of 2', 'first spread shows its position within Breakfast');
+  press('right');
+  ok(M().rows[M().hs.row].section === 0 && M().rows[M().hs.row].number === 2 &&
+    M().homePageNumber.text === 'Section page 2 of 2' && M().homeTabNodes[0].marker.visible,
+    'Right continues the section and keeps its tab active');
+  const laterRecipe = M().rows[M().hs.row].items[0];
+  press('OK', 'up', 'up');
+  ok(M().rs.zone === 'back' && M().rFocus.visible, 'Up twice from Direction 1 highlights the on-screen Back button');
+  press('OK');
+  ok(M().rows[M().hs.row].items[M().hs.cols[M().hs.row]] === laterRecipe &&
+    M().rows[M().hs.row].number === 2, 'Back restores the recipe on the second spread');
+  press('right');
+  ok(M().rows[M().hs.row].title === 'Mains', 'Right from the last Breakfast spread turns to the next section');
+  press('down', 'down');
+  ok(M().hs.zone === 'sections', 'Down from the last dish reaches the section tabs');
+  focusVisible('home section tabs');
+  press('left', 'OK');
+  ok(M().rows[M().hs.row].title === 'Breakfast' && M().rows[M().hs.row].number === 1,
+    'selecting Breakfast jumps to its first spread');
+  run('homeApplyFilter()');
+  ok(M().homeMatches.length === n && new Set(M().homeMatches).size === n,
+    'pagination covers every matching recipe exactly once');
+  run(`m.L.home.pageSize = ${defaultSize}; homeApplyFilter(); homeJumpSection(0)`);
 }
 // home Play goes straight to cook mode
 press('play');
@@ -660,7 +635,7 @@ ok(run(`onKeyEvent('OK', false)`) === false, 'key releases are ignored');
   run('onToastTimer(); cookTick()');
   ok(!M().toast.visible && M().timerBadge.visible && M().timerChime.plays === 1 &&
     M().timerBadgeStatus.text === "Time's up · Dismiss", 'the corner alert stays visible and the chime plays once');
-  run('m.hs.filter = true; homeRender()');
+  run('m.hs.zone = "filter"; homeRender()');
   press('right', 'right');
   ok(M().timerBadgeFocused && !M().homeFilterFocus.visible && M().timerBadgeStatus.text === "Time's up · OK to dismiss",
     'Right from Filter focuses the finished timer and key repeat keeps focus');

@@ -19,7 +19,7 @@ sub menuBuild()
     m.mNote = mkLabel(m.menuG, "", "serif", ml.note.size, cc.inkSoft, ml.note.x, 0, ml.note.w, "left", 7)
     m.mNutrition = mkGroup(m.menuG, ml.note.x, ml.list.y)
     m.mUp = mkPoster(m.menuG, "images/ui/chev_up_ink.png", 945, ml.list.y - 25, 30, 20)
-    m.mDown = mkPoster(m.menuG, "images/ui/chev_down_ink.png", 945, ml.list.y + ml.filterVisible * ml.list.itemH + 8, 30, 20)
+    m.mDown = mkPoster(m.menuG, "images/ui/chev_down_ink.png", 945, ml.list.y + ml.ingredientVisible * ml.list.itemH + 8, 30, 20)
     m.mQR = m.menuG.createChild("QRCode")
     m.mQR.setFields({ translation: [825, 524], width: 270, height: 270, visible: false })
     m.menuOpen = false
@@ -38,29 +38,12 @@ sub menuShow()
 end sub
 
 sub menuShowFilter()
-    label = "Ingredients to Avoid"
-    excluded = m.homeAvoid.Count()
-    if excluded > 0 then label = label + " (" + excluded.ToStr() + ")"
-    items = [
-        { label: "All Categories", act: "filter", arg: "" },
-        { label: label, act: "avoid" }
-    ]
-    selected = 0
-    for each category in m.D.categories
-        if category = m.homeCategory then selected = items.Count()
-        items.Push({ label: category, act: "filter", arg: category })
-    end for
-    menuOpenLevel({ title: "Filter Recipes", items: items, sel: selected, top: 0 })
-end sub
-
-sub menuShowIngredients()
     items = [{ label: "Clear Exclusions", act: "avoidClear" }]
     for each ingredient in m.D.ingredientFilters
         items.Push({ label: ingredient, act: "avoidToggle", arg: ingredient })
     end for
-    m.mstack.Push({ title: "Ingredients to Avoid", items: items, sel: 1, top: 0, ingredientPicker: true,
+    menuOpenLevel({ title: "Ingredients to Avoid", items: items, sel: 1, top: 0, ingredientPicker: true,
         note: "Selections apply immediately. For allergies, check package labels and cross-contact." })
-    menuRender()
 end sub
 
 sub menuShowNutrition()
@@ -124,8 +107,7 @@ sub menuRender()
     end if
     if lv.DoesExist("top")
         shown = n
-        limit = ml.filterVisible
-        if lv.DoesExist("ingredientPicker") then limit = ml.ingredientVisible
+        limit = ml.ingredientVisible
         if shown > limit then shown = limit
         if lv.sel < 0
             lv.top = 0
@@ -193,12 +175,7 @@ function menuKey(key as string) as boolean
 end function
 
 sub menuActivate(it as object)
-    if it.act = "filter"
-        menuClose()
-        homeApplyFilter(it.arg)
-    else if it.act = "avoid"
-        menuShowIngredients()
-    else if it.act = "avoidToggle" or it.act = "avoidClear"
+    if it.act = "avoidToggle" or it.act = "avoidClear"
         if it.act = "avoidClear"
             m.homeAvoid = {}
         else if m.homeAvoid.DoesExist(it.arg)
@@ -207,7 +184,7 @@ sub menuActivate(it as object)
             m.homeAvoid[it.arg] = true
         end if
         saveIngredientExclusions(m.homeAvoid)
-        homeApplyFilter(m.homeCategory)
+        homeApplyFilter()
         menuRender()
     else if it.act = "updates"
         menuCheckRelease()

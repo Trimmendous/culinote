@@ -11,7 +11,7 @@ function recipeBuild() {
   m.rCookware = mkGroup(m.recG, cw.x, cw.y);
   mkRect(m.rCookware, '0x160F0AEC', 0, 0, cw.w, cw.h);
   m.rCookwareLabel = mkLabel(m.rCookware, '', 'serif', cw.size, cc.goldLight, 14, 3, cw.w - 28, 'center', 2);
-  mkLabel(m.recG, 'Culinote', 'script', rl.header.size, cc.gold, rl.header.x, rl.header.y, rl.header.w, 'center', 0);
+  mkLabel(m.recG, 'Culinote', 'masthead', rl.header.size, cc.gold, rl.header.x, rl.header.y, rl.header.w, 'center', 0);
 
   m.rTitle = mkLabel(m.recG, '', 'script', rl.title.size, cc.ink, rl.title.x, rl.title.y, rl.title.w, 'center', 0);
   m.rTitle.height = rl.title.h;
@@ -38,6 +38,16 @@ function recipeBuild() {
 
   m.rHi = mkRect(m.recG, '0xB8862E33', 0, 0, 10, 10);
   m.rFocus = mkPoster(m.recG, 'images/ui/focus.9.png', 0, 0, 10, 10);
+  var back = rl.back;
+  m.rBack = mkGroup(m.recG, back.x, back.y);
+  mkPoster(m.rBack, 'images/ui/parchment.9.png', 0, 0, back.w, back.h);
+  mkLabel(m.rBack, '‹ Back', 'serifBold', back.size, cc.ink, 0, 7, back.w, 'center', 0);
+  m.rBackHit = webHit(m.rBack, back.w, back.h, function () {
+    if (m.menuOpen) return;
+    m.rBackHit.blur();
+    recipeGoHome();
+  }, 'Back to recipes');
+  m.rBackHit.classList.add('book-action');
   var nv = rl.nutrition;
   m.rNutrition = mkGroup(m.recG, nv.x, nv.y);
   mkPoster(m.rNutrition, 'images/ui/parchment.9.png', 0, 0, nv.w, nv.h);
@@ -118,6 +128,11 @@ function recipeBuild() {
 function recipeOpen(rpos) {
   showScreen('recipe');
   recipeShow(rpos);
+}
+
+function recipeGoHome() {
+  homeFocusRecipe(m.rs.rpos);
+  showScreen('home');
 }
 
 function recipeShow(rpos, previous) {
@@ -268,7 +283,7 @@ function recipeToggleSwap() {
     if (t.done) cookDismissTimer();
   }
   if (Object.keys(m.homeAvoid).length) {
-    homeApplyFilter(m.homeCategory);
+    homeApplyFilter();
     homeFocusRecipe(rs.rpos);
   }
   recipeShow(rs.rpos, rs);
@@ -342,7 +357,15 @@ function recipeLayout() {
     w = sv.w + 6;
     h = sv.h + 6;
     m.rHi.color = '0xB8862E38';
-    m.rStepCount.text = editing ? 'Up / Down · OK to confirm' : 'OK to edit servings';
+    m.rStepCount.text = editing ? 'Up / Down · OK to confirm' : 'OK to edit servings · Up for Back';
+  } else if (rs.zone === 'back') {
+    var back = rl.back;
+    x = back.x;
+    y = back.y;
+    w = back.w;
+    h = back.h;
+    m.rHi.color = '0xB8862E38';
+    m.rStepCount.text = 'OK to return to the recipe menu';
   } else if (rs.zone === 'nutrition') {
     var nv = rl.nutrition;
     x = nv.x;
@@ -350,7 +373,7 @@ function recipeLayout() {
     w = nv.w;
     h = nv.h;
     m.rHi.color = '0xB8862E38';
-    m.rStepCount.text = 'OK to view nutrition';
+    m.rStepCount.text = 'OK for nutrition · Up for Back';
   } else {
     node = m.stepNodes[rs.sIdx];
     x = st.x - 10;
@@ -362,16 +385,23 @@ function recipeLayout() {
     if (recipeStepTiming(rs.sIdx).timer > 0) m.rStepCount.text += ' · OK for timer';
   }
   m.rHi.setFields({ translation: [x, y], width: w, height: h });
-  m.rFocus.setFields({ translation: [x - 14, y - 14], width: w + 28, height: h + 28 });
+  var focusPadding = rs.zone === 'back' ? 8 : 14;
+  m.rFocus.setFields({ translation: [x - focusPadding, y - focusPadding], width: w + 2 * focusPadding, height: h + 2 * focusPadding });
 }
 
 function recipeKey(key) {
   var rs = m.rs, ings = m.rec.ingredients, i;
-  if (m.timerBadge.visible && ((rs.zone === 'nutrition' && (key === 'down' || key === 'left')) ||
-      (rs.zone === 'servings' && key === 'up'))) {
+  if (m.timerBadge.visible && rs.zone === 'nutrition' && (key === 'down' || key === 'left')) {
     cookBadgeFocus(true);
     return true;
   }
+  if (key === 'up' && (rs.zone === 'servings' || rs.zone === 'nutrition')) {
+    rs.backFrom = rs.zone;
+    rs.zone = 'back';
+    recipeLayout();
+    return true;
+  }
+  if (rs.zone === 'back' && key === 'up') return true;
   if (rs.zone === 'servingsEdit') {
     if (key === 'up' || key === 'down') {
       recipeAdjustServings(key === 'up' ? 1 : -1);
@@ -394,8 +424,8 @@ function recipeKey(key) {
       return true;
     }
   }
-  if (rs.zone === 'servings' && (key === 'up' || key === 'down')) {
-    if (key === 'down') rs.zone = rs.returnZone;
+  if (key === 'down' && (rs.zone === 'back' || rs.zone === 'servings')) {
+    rs.zone = rs.zone === 'back' ? rs.backFrom : rs.returnZone;
     recipeLayout();
     return true;
   }
@@ -431,7 +461,10 @@ function recipeKey(key) {
   } else if (key === 'left') {
     rs.zone = rs.zone === 'ing' && m.rNutrition.visible ? 'nutrition' : 'ing';
   } else if (key === 'OK') {
-    if (rs.zone === 'servings') {
+    if (rs.zone === 'back') {
+      recipeGoHome();
+      return true;
+    } else if (rs.zone === 'servings') {
       rs.draftServes = m.rServes;
       rs.zone = 'servingsEdit';
     } else if (rs.zone === 'swap') {
@@ -455,8 +488,7 @@ function recipeKey(key) {
     recipeShow(homeAdjacentRecipe(rs.rpos, 1));
     return true;
   } else if (key === 'back') {
-    homeFocusRecipe(rs.rpos);
-    showScreen('home');
+    recipeGoHome();
     return true;
   } else {
     return false;

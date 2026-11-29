@@ -108,6 +108,11 @@ function setPreviewPlatform(platform) {
   var fireTv = platform === 'fire-tv';
   if (fireTv !== m.fireTv && m.menuOpen) menuClose();
   m.fireTv = fireTv;
+  var v = m.L.home.version, width = fireTv ? v.fireW : v.w;
+  m.homeOptions.translation = [v.x + v.w - width, v.y - 4];
+  m.homeVersion.width = width - 12;
+  m.homeOptionsHit.style.width = width + 'px';
+  m.homeOptionsHit.setAttribute('aria-label', fireTv ? 'Menu' : 'Options');
   m.homeVersion.text = 'v' + m.D.app.version + (fireTv ? '  ·  Menu' : '  ·  * Options');
   document.querySelectorAll('[data-platform]').forEach(function (button) {
     button.setAttribute('aria-pressed', String(button.getAttribute('data-platform') === platform));
@@ -157,7 +162,7 @@ function applyQuery() {
   var row = parseInt(q.get('row'), 10);
   var col = parseInt(q.get('col'), 10);
   if (row >= 0 && row < m.rows.length) m.hs.row = row;
-  if (col >= 0 && col < m.rows[m.hs.row].items.length) m.hs.cols[m.hs.row] = col;
+  if (col >= 0 && m.rows[m.hs.row] && col < m.rows[m.hs.row].items.length) m.hs.cols[m.hs.row] = col;
   if (q.has('row') || q.has('col')) homeRender();
   if (q.get('menu')) menuShow();
   if (q.get('updates') === '1') {

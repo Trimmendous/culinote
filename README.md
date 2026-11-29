@@ -24,15 +24,15 @@ The browser version works from disk. The keyboard controls work in both modes an
 | ◀◀ / ▶▶ | `[` / `]` |
 | Roku Options / Fire TV Menu | `*` or `O` |
 
-You can also click or tap recipe cards. The first click focuses a card and the second opens it. The mouse wheel works like Up and Down.
+Home opens as a two-page menu. Use Left and Right to turn spreads, and Up and Down to highlight dishes. Long sections continue across multiple spreads and show their section page number. Press Down from the last dish to reach the section tabs, then use Left, Right, and OK to jump to a section. In the browser, click a dish to open it, or click a section tab to jump there.
 
-Choose **Filter** in the top left to show one recipe category, or choose **All Categories** to clear it. With a remote, press Up from the first row to reach Filter, then press OK or Select.
-
-In **Filter → Ingredients to Avoid**, select an ingredient to toggle it. Each selection takes effect immediately and is saved. The home screen marks active filters and shows the category, result count, and a summary of excluded ingredients. **Clear Exclusions** restores recipes in the current category. For allergies, check package labels and cross-contact. The filter uses listed ingredients and common aliases. [FDA food allergy guidance](https://www.fda.gov/consumers/consumer-updates/have-food-allergies-read-label)
+Choose **Filter recipes** to open **Ingredients to Avoid**. With a remote, press Up from the first dish, then OK or Select. Each selection takes effect immediately and is saved. Home lists the active exclusions and repaginates the menu around the matching recipes. **Clear Exclusions** restores the full menu. For allergies, check package labels and cross-contact. The filter uses listed ingredients and common aliases. [FDA food allergy guidance](https://www.fda.gov/consumers/consumer-updates/have-food-allergies-read-label)
 
 Each recipe lists its cookware below the dish photo.
 
 Recipes open with Direction 1 highlighted. Use Up and Down to scroll, Left to select Ingredients, and Right to return to Directions. The bar under Directions shows which steps are visible and points to any offscreen steps. In the browser, scroll over Directions or click the scroll cue.
+
+Press Up twice from Direction 1 to highlight **Back**, then select it to return to the same menu spread. You can also click **Back** in the browser or use the remote's Back key.
 
 Press Up from the first ingredient or direction to highlight **Serves**, then press OK or Select to edit. Use Up and Down to choose 1–12 servings, press OK or Select to confirm, or press Back to cancel. In the browser, click the number to edit, then use the arrows or type a number and press Enter to confirm. Ingredient amounts, prep and cook estimates, and directions update when the serving count is confirmed.
 
@@ -86,8 +86,8 @@ The offline APK supports Android-based **Fire OS 6 and later**. Vega OS models, 
 
 | Key | Home | Recipe | Cook mode | Options menu |
 |---|---|---|---|---|
-| D-pad | move between cards and rows | up/down within a list, left/right between Ingredients and Directions | left/right (also up/down) change step | move |
-| OK | open the recipe | tick an ingredient, or open the highlighted step and start its timer if available | start or stop a timer, dismiss a finished timer, or move to the next untimed step | choose |
+| D-pad | Up/Down to highlight a dish, Left/Right to turn spreads | up/down within a list, left/right between Ingredients and Directions | left/right (also up/down) change step | move |
+| OK | open a recipe, jump to a section, or open ingredient filters | tick an ingredient, or open the highlighted step and start its timer if available | start or stop a timer, dismiss a finished timer, or move to the next untimed step | choose |
 | Back | exit the channel | Home | back to the recipe | close menu |
 | Play | cook mode for the focused card | cook mode (from the focused step) | back to the recipe | |
 | ◀◀ / ▶▶ | previous/next card | previous/next recipe | previous/next step | first/last option |

@@ -5,7 +5,9 @@
 
 var m = {};            // BrightScript's component-scoped `m`
 var NINE = { focus: 24, parchment: 30 };   // 9-patch corner sizes (tools/make_art.py ninepatch())
-var FONT_FAMILY = { script: 'HT Script', serif: 'HT Serif', serifBold: 'HT SerifBold', hand: 'HT Hand' };
+var FONT_FAMILY = {
+  script: 'HT Script', serif: 'HT Serif', serifBold: 'HT SerifBold', masthead: 'Culinote Masthead', hand: 'HT Hand'
+};
 
 function cssColor(c) {           // "0xRRGGBBAA" -> rgba()
   var v = String(c).replace(/^0x|^#/, '');

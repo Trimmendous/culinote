@@ -14,24 +14,25 @@
     "script": "PinyonScript-Regular.ttf",
     "serif": "CrimsonText-Regular.ttf",
     "serifBold": "CrimsonText-Bold.ttf",
+    "masthead": "GreatVibes-Regular.ttf",
     "hand": "Kalam-Regular.ttf"
   },
   "home": {
     "bg": "images/ui/home_bg.jpg",
     "nightBg": "images/ui/home_night.jpg",
-    "title": {"x": 160, "y": 48, "w": 1600, "size": 118},
-    "tagline": {"x": 160, "y": 188, "w": 1600, "size": 28},
-    "filter": {"x": 120, "y": 108, "w": 290, "h": 56, "size": 29},
-    "filterNote": {"x": 120, "y": 177, "w": 340, "size": 24},
-    "version": {"x": 1460, "y": 118, "w": 330, "size": 28},
-    "rows": {"x": 120, "y": 270, "h": 756, "rowH": 378, "labelSize": 54, "labelH": 64},
-    "card": {"w": 360, "h": 300, "gap": 40, "thumbH": 184, "visible": 4, "titleSize": 28, "metaSize": 26, "focusScale": 1.05},
-    "peek": {"fade": "images/ui/fade_r.png", "fadeX": -10, "fadeW": 114}
+    "sectionOrder": ["Breakfast", "Mains", "Chicken & Rice", "Italian", "Fish", "Sides", "Breads", "Desserts", "Drinks"],
+    "pageSize": 4,
+    "filter": {"x": 150, "y": 38, "w": 169, "activeW": 254, "h": 46},
+    "version": {"x": 1568, "y": 44, "w": 208, "fireW": 168, "size": 25},
+    "photo": {"x": 211, "y": 345, "w": 688, "h": 352},
+    "list": {"x": 1019, "y": 308, "w": 698, "rowH": 128, "thumbW": 100, "thumbH": 84},
+    "tabs": {"x": 138, "y": 962, "w": 1644, "h": 51, "gap": 10, "size": 24}
   },
   "recipe": {
     "bg": "images/ui/recipe_bg.jpg",
     "nightBg": "images/ui/recipe_night.jpg",
-    "header": {"x": 560, "y": 46, "w": 800, "size": 58},
+    "header": {"x": 560, "y": 54, "w": 800, "size": 64},
+    "back": {"x": 1430, "y": 65, "w": 102, "h": 50, "size": 28},
     "dish": {"x": 104, "y": 128, "w": 608, "h": 404},
     "nutrition": {"x": 104, "y": 64, "w": 608, "h": 50, "size": 23},
     "cookware": {"x": 114, "y": 469, "w": 588, "h": 62, "size": 24},
@@ -63,12 +64,11 @@
     "dots": {"y": 874, "s": 22, "gap": 18},
     "hint": {"x": 260, "y": 912, "w": 1400, "size": 27}
   },
-  "timerBadge": {"home": [1330, 51], "recipe": [116, 140], "w": 460, "h": 116, "statusSize": 34, "stepSize": 25, "recipeSize": 23},
+  "timerBadge": {"home": [1316, 21], "recipe": [116, 140], "w": 460, "h": 116, "statusSize": 34, "stepSize": 25, "recipeSize": 23},
   "menu": {
     "panel": {"x": 600, "y": 120, "w": 720, "h": 344},
     "qrPanelH": 840,
     "nutritionPanelH": 565,
-    "filterVisible": 11,
     "ingredientVisible": 8,
     "back": {"x": 630, "y": 156, "w": 112, "h": 44, "size": 26},
     "title": {"x": 640, "y": 140, "w": 640, "size": 60},

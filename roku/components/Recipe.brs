@@ -12,7 +12,7 @@ sub recipeBuild()
     m.rCookware = mkGroup(m.recG, cw.x, cw.y)
     mkRect(m.rCookware, "0x160F0AEC", 0, 0, cw.w, cw.h)
     m.rCookwareLabel = mkLabel(m.rCookware, "", "serif", cw.size, cc.goldLight, 14, 3, cw.w - 28, "center", 2)
-    mkLabel(m.recG, "Culinote", "script", rl.header.size, cc.gold, rl.header.x, rl.header.y, rl.header.w, "center", 0)
+    mkLabel(m.recG, "Culinote", "masthead", rl.header.size, cc.gold, rl.header.x, rl.header.y, rl.header.w, "center", 0)
 
     ' title parchment
     m.rTitle = mkLabel(m.recG, "", "script", rl.title.size, cc.ink, rl.title.x, rl.title.y, rl.title.w, "center", 0)
@@ -42,6 +42,10 @@ sub recipeBuild()
     ' focus layer sits under the lists
     m.rHi = mkRect(m.recG, "0xB8862E33", 0, 0, 10, 10)
     m.rFocus = mkPoster(m.recG, "images/ui/focus.9.png", 0, 0, 10, 10)
+    back = rl.back
+    m.rBack = mkGroup(m.recG, back.x, back.y)
+    mkPoster(m.rBack, "images/ui/parchment.9.png", 0, 0, back.w, back.h)
+    mkLabel(m.rBack, "‹ Back", "serifBold", back.size, cc.ink, 0, 7, back.w, "center", 0)
     nv = rl.nutrition
     m.rNutrition = mkGroup(m.recG, nv.x, nv.y)
     mkPoster(m.rNutrition, "images/ui/parchment.9.png", 0, 0, nv.w, nv.h)
@@ -79,6 +83,11 @@ end sub
 sub recipeOpen(rpos as integer)
     showScreen("recipe")
     recipeShow(rpos)
+end sub
+
+sub recipeGoHome()
+    homeFocusRecipe(m.rs.rpos)
+    showScreen("home")
 end sub
 
 sub recipeShow(rpos as integer, previous = invalid as dynamic)
@@ -233,7 +242,7 @@ sub recipeToggleSwap()
         end for
     end if
     if m.homeAvoid.Count() > 0
-        homeApplyFilter(m.homeCategory)
+        homeApplyFilter()
         homeFocusRecipe(rs.rpos)
     end if
     recipeShow(rs.rpos, rs)
@@ -318,8 +327,16 @@ sub recipeLayout()
         w = sv.w + 6
         h = sv.h + 6
         m.rHi.color = "0xB8862E38"
-        m.rStepCount.text = "OK to edit servings"
+        m.rStepCount.text = "OK to edit servings · Up for Back"
         if editing then m.rStepCount.text = "Up / Down · OK to confirm"
+    else if rs.zone = "back"
+        back = rl.back
+        x = back.x
+        y = back.y
+        w = back.w
+        h = back.h
+        m.rHi.color = "0xB8862E38"
+        m.rStepCount.text = "OK to return to the recipe menu"
     else if rs.zone = "nutrition"
         nv = rl.nutrition
         x = nv.x
@@ -327,7 +344,7 @@ sub recipeLayout()
         w = nv.w
         h = nv.h
         m.rHi.color = "0xB8862E38"
-        m.rStepCount.text = "OK to view nutrition"
+        m.rStepCount.text = "OK for nutrition · Up for Back"
     else
         node = m.stepNodes[rs.sIdx]
         x = st.x - 10
@@ -339,16 +356,25 @@ sub recipeLayout()
         if recipeStepTiming(rs.sIdx).timer > 0 then m.rStepCount.text = m.rStepCount.text + " · OK for timer"
     end if
     m.rHi.setFields({ translation: [x, y], width: w, height: h })
-    m.rFocus.setFields({ translation: [x - 14, y - 14], width: w + 28, height: h + 28 })
+    focusPadding = 14
+    if rs.zone = "back" then focusPadding = 8
+    m.rFocus.setFields({ translation: [x - focusPadding, y - focusPadding], width: w + 2 * focusPadding, height: h + 2 * focusPadding })
 end sub
 
 function recipeKey(key as string) as boolean
     rs = m.rs
     ings = m.rec.ingredients
-    if m.timerBadge.visible and ((rs.zone = "nutrition" and (key = "down" or key = "left")) or (rs.zone = "servings" and key = "up"))
+    if m.timerBadge.visible and rs.zone = "nutrition" and (key = "down" or key = "left")
         cookBadgeFocus(true)
         return true
     end if
+    if key = "up" and (rs.zone = "servings" or rs.zone = "nutrition")
+        rs.backFrom = rs.zone
+        rs.zone = "back"
+        recipeLayout()
+        return true
+    end if
+    if rs.zone = "back" and key = "up" then return true
     if rs.zone = "servingsEdit"
         if key = "up"
             if rs.draftServes < m.D.maxServings then rs.draftServes = rs.draftServes + 1
@@ -374,8 +400,12 @@ function recipeKey(key as string) as boolean
             return true
         end if
     end if
-    if rs.zone = "servings" and (key = "up" or key = "down")
-        if key = "down" then rs.zone = rs.returnZone
+    if key = "down" and (rs.zone = "back" or rs.zone = "servings")
+        if rs.zone = "back"
+            rs.zone = rs.backFrom
+        else
+            rs.zone = rs.returnZone
+        end if
         recipeLayout()
         return true
     end if
@@ -422,7 +452,10 @@ function recipeKey(key as string) as boolean
             rs.zone = "ing"
         end if
     else if key = "OK"
-        if rs.zone = "servings"
+        if rs.zone = "back"
+            recipeGoHome()
+            return true
+        else if rs.zone = "servings"
             rs.draftServes = m.rServes
             rs.zone = "servingsEdit"
         else if rs.zone = "swap"
@@ -449,8 +482,7 @@ function recipeKey(key as string) as boolean
         recipeShow(homeAdjacentRecipe(rs.rpos, 1))
         return true
     else if key = "back"
-        homeFocusRecipe(rs.rpos)
-        showScreen("home")
+        recipeGoHome()
         return true
     else
         return false

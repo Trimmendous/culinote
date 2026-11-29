@@ -57,7 +57,6 @@ def check_assets():
                 sz = image_size(p)
                 if sz != (layout["recipe"]["dish"]["w"], layout["recipe"]["dish"]["h"]):
                     err("%s: dish image is %s, expected %dx%d" % (r["id"], sz, layout["recipe"]["dish"]["w"], layout["recipe"]["dish"]["h"]))
-    check_ref(layout["home"]["peek"]["fade"], "layout home.peek.fade")
     for sec in ("home", "recipe", "cook"):
         for key in ("bg", "nightBg"):
             p = check_ref(layout[sec][key], "layout %s.%s" % (sec, key))

@@ -29,7 +29,7 @@ function menuBuild() {
   m.mNote.el.style.overflowWrap = 'break-word';
   m.mNutrition = mkGroup(m.menuG, ml.note.x, ml.list.y);
   m.mUp = mkPoster(m.menuG, 'images/ui/chev_up_ink.png', 945, ml.list.y - 25, 30, 20);
-  m.mDown = mkPoster(m.menuG, 'images/ui/chev_down_ink.png', 945, ml.list.y + ml.filterVisible * ml.list.itemH + 8, 30, 20);
+  m.mDown = mkPoster(m.menuG, 'images/ui/chev_down_ink.png', 945, ml.list.y + ml.ingredientVisible * ml.list.itemH + 8, 30, 20);
   m.menuOpen = false;
   m.mstack = [];
 }
@@ -45,26 +45,12 @@ function menuShow() {
 }
 
 function menuShowFilter() {
-  var excluded = Object.keys(m.homeAvoid).length;
-  var items = [
-    { label: 'All Categories', act: 'filter', arg: '' },
-    { label: 'Ingredients to Avoid' + (excluded ? ' (' + excluded + ')' : ''), act: 'avoid' }
-  ];
-  m.D.categories.forEach(function (category) {
-    items.push({ label: category, act: 'filter', arg: category });
-  });
-  var category = m.D.categories.indexOf(m.homeCategory);
-  menuOpenLevel({ title: 'Filter Recipes', items: items, sel: category < 0 ? 0 : category + 2, top: 0 });
-}
-
-function menuShowIngredients() {
   var items = [{ label: 'Clear Exclusions', act: 'avoidClear' }];
   m.D.ingredientFilters.forEach(function (ingredient) {
     items.push({ label: ingredient, act: 'avoidToggle', arg: ingredient });
   });
-  m.mstack.push({ title: 'Ingredients to Avoid', items: items, sel: 1, top: 0, ingredientPicker: true,
+  menuOpenLevel({ title: 'Ingredients to Avoid', items: items, sel: 1, top: 0, ingredientPicker: true,
     note: 'Selections apply immediately. For allergies, check package labels and cross-contact.' });
-  menuRender();
 }
 
 function menuShowNutrition() {
@@ -88,6 +74,7 @@ function menuRenderNutrition(content) {
 }
 
 function menuOpenLevel(level) {
+  if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur();
   m.mstack = [level];
   m.menuOpen = true;
   m.menuG.visible = true;
@@ -116,7 +103,7 @@ function menuRender() {
     menuRenderNutrition(lv.nutrition);
   }
   if (lv.top !== undefined) {
-    var shown = Math.min(n, lv.ingredientPicker ? ml.ingredientVisible : ml.filterVisible);
+    var shown = Math.min(n, ml.ingredientVisible);
     lv.top = Math.max(0, Math.min(lv.top, lv.sel), lv.sel - shown + 1);
     start = lv.top;
     end = start + shown;
@@ -168,17 +155,12 @@ function menuKey(key) {
 }
 
 function menuActivate(it) {
-  if (it.act === 'filter') {
-    menuClose();
-    homeApplyFilter(it.arg);
-  } else if (it.act === 'avoid') {
-    menuShowIngredients();
-  } else if (it.act === 'avoidToggle' || it.act === 'avoidClear') {
+  if (it.act === 'avoidToggle' || it.act === 'avoidClear') {
     if (it.act === 'avoidClear') m.homeAvoid = {};
     else if (m.homeAvoid[it.arg]) delete m.homeAvoid[it.arg];
     else m.homeAvoid[it.arg] = true;
     saveIngredientExclusions(m.homeAvoid);
-    homeApplyFilter(m.homeCategory);
+    homeApplyFilter();
     menuRender();
   } else if (it.act === 'updates') {
     menuCheckRelease();

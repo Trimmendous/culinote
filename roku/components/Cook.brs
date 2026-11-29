@@ -54,10 +54,7 @@ sub cookBadgeRender()
     m.timerBadgeRing.visible = m.timerBadgeFocused and not m.menuOpen
     m.rFocus.visible = not m.timerBadgeFocused
     m.rHi.visible = not m.timerBadgeFocused
-    v = m.L.home.version
-    versionY = v.y
-    if m.screen = "home" and m.timerBadge.visible then versionY = badge.home[1] + badge.h + 4
-    m.homeVersion.translation = [v.x, versionY]
+    m.homeVersion.visible = not (m.screen = "home" and m.timerBadge.visible)
     if not m.timerBadge.visible then return
     m.timerBadge.translation = badge.home
     if m.screen = "recipe" then m.timerBadge.translation = badge.recipe
